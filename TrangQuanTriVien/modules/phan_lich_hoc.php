@@ -1,3 +1,4 @@
+// hello car nhaf
 <?php
 require_once __DIR__ . '/../config/db.php';
 
