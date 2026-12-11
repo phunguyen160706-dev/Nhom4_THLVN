@@ -12,18 +12,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $postAction = $_POST['post_action'] ?? '';
 
     if ($postAction === 'add') {
-        $username  = trim($_POST['TenDangNhap'] ?? '');
+        $maSV      = trim($_POST['MaSV'] ?? '');
+        $username  = $maSV;
         $password  = $_POST['MatKhauTK'] ?? '';
         $vaiTro    = $_POST['VaiTro'] ?? 'SinhVien';
         $trangThai = $_POST['TrangThai'] ?? 'HoatDong';
-        $maSV      = trim($_POST['MaSV'] ?? '');
         $hoTen     = trim($_POST['HoTen'] ?? '');
         $maNganh   = trim($_POST['MaNganh'] ?? ($nganhHocs[0]['MaNganh'] ?? ''));
 
-        if ($username === '' || $password === '') {
+        if ($maSV === '' || $password === '') {
             $err = 'Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.';
-        } elseif (($maSV !== '' || $hoTen !== '') && ($maSV === '' || $hoTen === '')) {
-            $err = 'Vui lòng nhập đầy đủ cả Mã sinh viên và Họ tên.';
+        } elseif ($hoTen === '' && $vaiTro === 'SinhVien') {
+            $err = 'Vui lòng nhập họ tên sinh viên.';
         } else {
             $checkUser = $pdo->prepare("SELECT COUNT(*) FROM TaiKhoan WHERE TenDangNhap = :u");
             $checkUser->execute([':u' => $username]);
@@ -46,7 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ]);
                     $newMaTK = (int)$pdo->lastInsertId();
 
-                    if ($maSV !== '' && $hoTen !== '') {
+                    if ($hoTen !== '') {
                         $stmtSV = $pdo->prepare(
                             "INSERT INTO SinhVien (MaSV, HoTen, MaNganh, MaTK)
                              VALUES (:masv, :hoten, :manganh, :matk)"
@@ -66,14 +66,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $action = 'list';
                 } catch (PDOException $ex) {
                     if ($pdo->inTransaction()) $pdo->rollBack();
-                    $err = 'Mã sinh viên hoặc tên đăng nhập đã tồn tại, dữ liệu không hợp lệ.';
+                    $err = 'Tên đăng nhập đã tồn tại, dữ liệu không hợp lệ.';
                 }
             }
         }
     } elseif ($postAction === 'update_role') {
         $id        = (int)($_POST['MaTK'] ?? 0);
-        $vaiTro    = $_POST['VaiTro'] ?? 'SinhVien';
         $trangThai = $_POST['TrangThai'] ?? 'HoatDong';
+
+        $curStmt = $pdo->prepare("SELECT VaiTro FROM TaiKhoan WHERE MaTK = :id LIMIT 1");
+        $curStmt->execute([':id' => $id]);
+        $vaiTro = (string)($curStmt->fetchColumn() ?: 'SinhVien');
 
         $info = $pdo->prepare("SELECT HoTen, MaSV FROM SinhVien WHERE MaTK = :id LIMIT 1");
         $info->execute([':id' => $id]);
@@ -83,7 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->execute([':v' => $vaiTro, ':t' => $trangThai, ':id' => $id]);
 
         $msg = ($sv && $sv['HoTen'] && $sv['MaSV'])
-            ? "Đã cập nhật thành công trạng thái mới cho sinh viên \"{$sv['HoTen']}\" có mã sinh viên là \"{$sv['MaSV']}\""
+            ? "Đã cập nhật thành công trạng thái mới cho sinh viên có mã sinh viên là \"{$sv['MaSV']}\""
             : "Đã cập nhật trạng thái mới cho tài khoản.";
         $action = 'role';
     } elseif ($postAction === 'delete') {
@@ -137,7 +140,7 @@ include __DIR__ . '/../includes/header.php';
   <div class="card-header">
     <div>
       <div class="card-title">Thêm tài khoản mới</div>
-      <div class="card-desc">Tạo mới tài khoản và liên kết sinh viên, ngành học</div>
+      <div class="card-desc">Mã sinh viên được dùng làm tên đăng nhập và liên kết bảng sinh viên</div>
     </div>
     <a href="<?= e($selfFile) ?>?action=list" class="btn btn-outline btn-sm">← Về danh sách</a>
   </div>
@@ -147,35 +150,31 @@ include __DIR__ . '/../includes/header.php';
       <div class="form-grid">
         <div class="form-group">
           <label>Tên đăng nhập *</label>
-          <input type="text" name="TenDangNhap" class="form-control" required placeholder="VD: 4551050099">
+          <input type="text" name="MaSV" class="form-control" required placeholder="VD: 4551050099/admin1">
+        </div>
+        <div class="form-group">
+          <label>Họ tên *</label>
+          <input type="text" name="HoTen" class="form-control" placeholder="VD: Nguyễn Văn A">
         </div>
         <div class="form-group">
           <label>Mật khẩu *</label>
           <input type="password" name="MatKhauTK" class="form-control" required minlength="4">
         </div>
         <div class="form-group">
-          <label>Vai trò tài khoản *</label>
+          <label>Vai trò *</label>
           <select name="VaiTro" class="form-control">
             <option value="SinhVien">SinhVien</option>
             <option value="Admin">Admin</option>
           </select>
         </div>
         <div class="form-group">
-          <label>Trạng thái</label>
+          <label>Trạng thái tài khoản</label>
           <select name="TrangThai" class="form-control">
             <option value="HoatDong">HoatDong</option>
             <option value="BiKhoa">BiKhoa</option>
           </select>
         </div>
         <div class="form-group">
-          <label>Mã sinh viên</label>
-          <input type="text" name="MaSV" class="form-control" placeholder="VD: 4551050099">
-        </div>
-        <div class="form-group">
-          <label>Họ tên sinh viên</label>
-          <input type="text" name="HoTen" class="form-control" placeholder="VD: Nguyễn Văn Minh">
-        </div>
-        <div class="form-group full">
           <label>Ngành học</label>
           <select name="MaNganh" class="form-control">
             <?php foreach ($nganhHocs as $nh): ?>
@@ -226,15 +225,14 @@ include __DIR__ . '/../includes/header.php';
             <td><?= $row['HoTen'] ? e($row['HoTen'] . ' (' . $row['MaSV'] . ')') : '—' ?></td>
             <td><?= $row['MaNganh'] ? e($row['MaNganh']) : '—' ?></td>
             <?php if ($action === 'role'): ?>
-            <td colspan="3">
+            <td>
+              <span class="badge <?= $row['VaiTro'] === 'Admin' ? 'badge-admin' : 'badge-sv' ?>"><?= e($row['VaiTro']) ?></span>
+            </td>
+            <td colspan="2">
               <form method="post" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                 <input type="hidden" name="post_action" value="update_role">
                 <input type="hidden" name="MaTK" value="<?= (int)$row['MaTK'] ?>">
-                <select name="VaiTro" class="inline-select">
-                  <?php foreach (['Admin', 'SinhVien'] as $q): ?>
-                    <option value="<?= $q ?>" <?= $row['VaiTro'] === $q ? 'selected' : '' ?>><?= $q ?></option>
-                  <?php endforeach; ?>
-                </select>
+                <input type="hidden" name="VaiTro" value="<?= e($row['VaiTro']) ?>">
                 <select name="TrangThai" class="inline-select">
                   <?php foreach (['HoatDong', 'BiKhoa'] as $tt): ?>
                     <option value="<?= $tt ?>" <?= $row['TrangThai'] === $tt ? 'selected' : '' ?>><?= $tt ?></option>
