@@ -1,4 +1,4 @@
-// hello car nhaf
+//được ròi
 <?php
 require_once __DIR__ . '/../config/db.php';
 
@@ -269,3 +269,4 @@ include __DIR__ . '/../includes/header.php';
 <?php endif; ?>
 
 <?php include __DIR__ . '/../includes/footer.php'; ?>
+//hello nhé
