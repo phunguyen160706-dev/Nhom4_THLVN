@@ -7,6 +7,10 @@ $editId   = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 $msg      = '';
 $err      = '';
 
+$nganhHocs = $pdo->query(
+    "SELECT MaNganh, TenNganh FROM NganhHoc ORDER BY MaNganh ASC"
+)->fetchAll();
+
 $lopHocPhans = $pdo->query(
     "SELECT lhp.MaLHP, lhp.HocKy, lhp.NamHoc, hp.MaHP, hp.TenHP
      FROM LopHocPhan lhp
@@ -17,62 +21,146 @@ $lopHocPhans = $pdo->query(
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $postAction = $_POST['post_action'] ?? '';
 
-    if ($postAction === 'add' || $postAction === 'edit') {
-        $maLHP   = trim($_POST['MaLHP'] ?? '');
-        $thu     = trim($_POST['Thu'] ?? '');
-        $tietBD  = (int)($_POST['TietBatDau'] ?? 1);
-        $soTiet  = (int)($_POST['SoTiet'] ?? 3);
-        $gioBD   = substr($_POST['GioBatDau'] ?? '07:00', 0, 5) . ':00';
-        $gioKT   = substr($_POST['GioKetThuc'] ?? '09:30', 0, 5) . ':00';
-        $phong   = trim($_POST['PhongHoc'] ?? '');
+    if ($postAction === 'add') {
+        $maLHP    = strtoupper(trim($_POST['MaLHP'] ?? ''));
+        $maHP     = strtoupper(trim($_POST['MaHP'] ?? ''));
+        $tenHP    = trim($_POST['TenHP'] ?? '');
+        $soTinChi = (int)($_POST['SoTinChi'] ?? 3);
+        $maNganh  = trim($_POST['MaNganh'] ?? ($nganhHocs[0]['MaNganh'] ?? 'CNTT'));
+        $hocKy    = trim($_POST['HocKy'] ?? 'HK1');
+        $namHoc   = trim($_POST['NamHoc'] ?? '2026-2027');
+        $thu      = trim($_POST['Thu'] ?? '');
+        $tietBD   = (int)($_POST['TietBatDau'] ?? 1);
+        $soTiet   = (int)($_POST['SoTiet'] ?? 3);
+        $gioBD    = substr($_POST['GioBatDau'] ?? '07:00', 0, 5) . ':00';
+        $gioKT    = substr($_POST['GioKetThuc'] ?? '09:30', 0, 5) . ':00';
+        $phong    = trim($_POST['PhongHoc'] ?? '');
+
+        if ($maLHP === '' || $maHP === '' || $maNganh === '' || $thu === '' || $phong === '' || $hocKy === '' || $namHoc === '') {
+            $err = 'Vui lòng nhập đầy đủ thông tin vào form.';
+        } elseif ($soTinChi < 1 || $tietBD < 1 || $soTiet < 1) {
+            $err = 'Số tín chỉ, tiết bắt đầu và số tiết phải lớn hơn 0.';
+        } elseif ($gioKT <= $gioBD) {
+            $err = 'Giờ kết thúc phải lớn hơn giờ bắt đầu.';
+        } else {
+            try {
+                $pdo->beginTransaction();
+
+                $chkHP = $pdo->prepare("SELECT COUNT(*) FROM HocPhan WHERE MaHP = :mahp");
+                $chkHP->execute([':mahp' => $maHP]);
+                if ((int)$chkHP->fetchColumn() === 0) {
+                    $tenHPFinal = $tenHP !== '' ? $tenHP : $maHP;
+                    $insHP = $pdo->prepare(
+                        "INSERT INTO HocPhan (MaHP, TenHP, SoTinChi, MaNganh)
+                         VALUES (:mahp, :tenhp, :stc, :manganh)"
+                    );
+                    $insHP->execute([
+                        ':mahp'    => $maHP,
+                        ':tenhp'   => $tenHPFinal,
+                        ':stc'     => $soTinChi,
+                        ':manganh' => $maNganh,
+                    ]);
+                } else {
+                    $updHP = $pdo->prepare(
+                        "UPDATE HocPhan
+                         SET TenHP = COALESCE(NULLIF(:tenhp, ''), TenHP),
+                             SoTinChi = :stc,
+                             MaNganh = :manganh
+                         WHERE MaHP = :mahp"
+                    );
+                    $updHP->execute([
+                        ':tenhp'   => $tenHP,
+                        ':stc'     => $soTinChi,
+                        ':manganh' => $maNganh,
+                        ':mahp'    => $maHP,
+                    ]);
+                }
+
+                $chkLHP = $pdo->prepare("SELECT COUNT(*) FROM LopHocPhan WHERE MaLHP = :malhp");
+                $chkLHP->execute([':malhp' => $maLHP]);
+                if ((int)$chkLHP->fetchColumn() === 0) {
+                    $insLHP = $pdo->prepare(
+                        "INSERT INTO LopHocPhan (MaLHP, MaHP, HocKy, NamHoc)
+                         VALUES (:malhp, :mahp, :hk, :nh)"
+                    );
+                    $insLHP->execute([
+                        ':malhp' => $maLHP,
+                        ':mahp'  => $maHP,
+                        ':hk'    => $hocKy,
+                        ':nh'    => $namHoc,
+                    ]);
+                } else {
+                    $updLHP = $pdo->prepare(
+                        "UPDATE LopHocPhan SET MaHP = :mahp, HocKy = :hk, NamHoc = :nh WHERE MaLHP = :malhp"
+                    );
+                    $updLHP->execute([
+                        ':mahp'  => $maHP,
+                        ':hk'    => $hocKy,
+                        ':nh'    => $namHoc,
+                        ':malhp' => $maLHP,
+                    ]);
+                }
+
+                $stmt = $pdo->prepare(
+                    "INSERT INTO ThoiKhoaBieu (MaLHP, Thu, TietBatDau, SoTiet, GioBatDau, GioKetThuc, PhongHoc)
+                     VALUES (:malhp, :thu, :tietbd, :sotiet, :giobd, :giokt, :phong)"
+                );
+                $stmt->execute([
+                    ':malhp'  => $maLHP,
+                    ':thu'    => $thu,
+                    ':tietbd' => $tietBD,
+                    ':sotiet' => $soTiet,
+                    ':giobd'  => $gioBD,
+                    ':giokt'  => $gioKT,
+                    ':phong'  => $phong,
+                ]);
+
+                $pdo->commit();
+                $msg = "Thêm thành công lịch học mới).";
+                $action = 'list';
+            } catch (PDOException $ex) {
+                if ($pdo->inTransaction()) $pdo->rollBack();
+                $err = 'Không thể lưu lịch học mới. Vui lòng kiểm tra lại dữ liệu.';
+            }
+        }
+    } elseif ($postAction === 'edit') {
+        $id     = (int)($_POST['MaLichHoc'] ?? 0);
+        $maLHP  = trim($_POST['MaLHP'] ?? '');
+        $thu    = trim($_POST['Thu'] ?? '');
+        $tietBD = (int)($_POST['TietBatDau'] ?? 1);
+        $soTiet = (int)($_POST['SoTiet'] ?? 3);
+        $gioBD  = substr($_POST['GioBatDau'] ?? '07:00', 0, 5) . ':00';
+        $gioKT  = substr($_POST['GioKetThuc'] ?? '09:30', 0, 5) . ':00';
+        $phong  = trim($_POST['PhongHoc'] ?? '');
 
         if ($maLHP === '' || $thu === '' || $phong === '') {
-            $err = 'Vui lòng nhập đầy đủ lớp học phần, thứ và phòng học.';
+            $err = 'Vui lòng nhập đầy đủ thông tin.';
         } elseif ($tietBD < 1 || $soTiet < 1) {
             $err = 'Tiết bắt đầu và số tiết phải lớn hơn 0.';
         } elseif ($gioKT <= $gioBD) {
             $err = 'Giờ kết thúc phải lớn hơn giờ bắt đầu.';
         } else {
             try {
-                if ($postAction === 'add') {
-                    $stmt = $pdo->prepare(
-                        "INSERT INTO ThoiKhoaBieu (MaLHP, Thu, TietBatDau, SoTiet, GioBatDau, GioKetThuc, PhongHoc)
-                         VALUES (:malhp, :thu, :tietbd, :sotiet, :giobd, :giokt, :phong)"
-                    );
-                    $stmt->execute([
-                        ':malhp'  => $maLHP,
-                        ':thu'    => $thu,
-                        ':tietbd' => $tietBD,
-                        ':sotiet' => $soTiet,
-                        ':giobd'  => $gioBD,
-                        ':giokt'  => $gioKT,
-                        ':phong'  => $phong,
-                    ]);
-                    $msg = "Đã thêm lịch học cho lớp \"{$maLHP}\" ({$thu}, phòng {$phong}).";
-                    $action = 'list';
-                } else {
-                    $id = (int)($_POST['MaLichHoc'] ?? 0);
-                    $stmt = $pdo->prepare(
-                        "UPDATE ThoiKhoaBieu
-                         SET MaLHP = :malhp, Thu = :thu, TietBatDau = :tietbd, SoTiet = :sotiet,
-                             GioBatDau = :giobd, GioKetThuc = :giokt, PhongHoc = :phong
-                         WHERE MaLichHoc = :id"
-                    );
-                    $stmt->execute([
-                        ':malhp'  => $maLHP,
-                        ':thu'    => $thu,
-                        ':tietbd' => $tietBD,
-                        ':sotiet' => $soTiet,
-                        ':giobd'  => $gioBD,
-                        ':giokt'  => $gioKT,
-                        ':phong'  => $phong,
-                        ':id'     => $id,
-                    ]);
-                    $msg = "Đã cập nhật lịch học #{$id} ({$maLHP}).";
-                    $action = 'list';
-                }
+                $stmt = $pdo->prepare(
+                    "UPDATE ThoiKhoaBieu
+                     SET MaLHP = :malhp, Thu = :thu, TietBatDau = :tietbd, SoTiet = :sotiet,
+                         GioBatDau = :giobd, GioKetThuc = :giokt, PhongHoc = :phong
+                     WHERE MaLichHoc = :id"
+                );
+                $stmt->execute([
+                    ':malhp'  => $maLHP,
+                    ':thu'    => $thu,
+                    ':tietbd' => $tietBD,
+                    ':sotiet' => $soTiet,
+                    ':giobd'  => $gioBD,
+                    ':giokt'  => $gioKT,
+                    ':phong'  => $phong,
+                    ':id'     => $id,
+                ]);
+                $msg = "Đã cập nhật lịch học với mã lớp học phần {$maLHP}.";
+                $action = 'list';
             } catch (PDOException $ex) {
-                $err = 'Không thể lưu lịch học. Vui lòng kiểm tra lại dữ liệu.';
+                $err = 'Không thể cập nhật lịch học. Vui lòng kiểm tra lại dữ liệu.';
             }
         }
     } elseif ($postAction === 'delete') {
@@ -80,9 +168,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $stmt = $pdo->prepare("DELETE FROM ThoiKhoaBieu WHERE MaLichHoc = :id");
             $stmt->execute([':id' => $id]);
-            $msg = "Đã xóa lịch học #{$id}.";
+            $msg = "Xóa lịch học thành công.";
         } catch (PDOException $ex) {
-            $err = "Không thể xóa lịch học #{$id}.";
+            $err = "Không thể xóa lịch học này.";
         }
         $action = 'delete';
     }
@@ -130,7 +218,7 @@ include __DIR__ . '/../includes/header.php';
   <div class="card-header">
     <div>
       <div class="card-title">Thêm lịch học mới</div>
-      <div class="card-desc">Phân bổ lớp học phần theo thứ, tiết, giờ và phòng học</div>
+      <div class="card-desc">Nhập mã lớp học phần, mã học phần và thông tin lịch học</div>
     </div>
     <a href="<?= e($selfFile) ?>?action=list" class="btn btn-outline btn-sm">← Về danh sách</a>
   </div>
@@ -139,26 +227,50 @@ include __DIR__ . '/../includes/header.php';
       <input type="hidden" name="post_action" value="add">
       <div class="form-grid">
         <div class="form-group">
-          <label>Lớp học phần *</label>
-          <select name="MaLHP" class="form-control" required>
-            <?php foreach ($lopHocPhans as $lhp): ?>
-              <option value="<?= e($lhp['MaLHP']) ?>"><?= e($lhp['MaLHP'] . ' - ' . $lhp['TenHP'] . ' (' . $lhp['HocKy'] . ')') ?></option>
+          <label>Mã lớp học phần *</label>
+          <input type="text" name="MaLHP" class="form-control" placeholder="VD: LHP08" required>
+        </div>
+        <div class="form-group">
+          <label>Mã học phần *</label>
+          <input type="text" name="MaHP" class="form-control" placeholder="VD: ATTT" required>
+        </div>
+        <div class="form-group">
+          <label>Tên học phần</label>
+          <input type="text" name="TenHP" class="form-control" placeholder="VD: An toàn thông tin">
+        </div>
+        <div class="form-group">
+          <label>Ngành học *</label>
+          <select name="MaNganh" class="form-control" required>
+            <?php foreach ($nganhHocs as $nh): ?>
+              <option value="<?= e($nh['MaNganh']) ?>"><?= e($nh['MaNganh'] . ' - ' . $nh['TenNganh']) ?></option>
             <?php endforeach; ?>
           </select>
         </div>
         <div class="form-group">
+          <label>Số tín chỉ *</label>
+          <input type="number" min="1" max="5" name="SoTinChi" class="form-control" value="3" required>
+        </div>
+        <div class="form-group">
+          <label>Học kỳ *</label>
+          <input type="text" name="HocKy" class="form-control" value="HK1" required>
+        </div>
+        <div class="form-group">
+          <label>Năm học *</label>
+          <input type="text" name="NamHoc" class="form-control" value="2026-2027" required>
+        </div>
+        <div class="form-group">
           <label>Thứ *</label>
           <select name="Thu" class="form-control">
-            <?php foreach (['Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7'] as $t): ?>
+            <?php foreach (['Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7','Chủ nhật'] as $t): ?>
               <option value="<?= $t ?>"><?= $t ?></option>
             <?php endforeach; ?>
           </select>
         </div>
-        <div class="form-group"><label>Tiết bắt đầu *</label><input type="number" min="1" max="15" name="TietBatDau" class="form-control" value="1" required></div>
+        <div class="form-group"><label>Tiết bắt đầu *</label><input type="number" min="1" max="12" name="TietBatDau" class="form-control" value="1" required></div>
         <div class="form-group"><label>Số tiết *</label><input type="number" min="1" max="10" name="SoTiet" class="form-control" value="3" required></div>
         <div class="form-group"><label>Giờ bắt đầu *</label><input type="time" name="GioBatDau" class="form-control" value="07:00" required></div>
         <div class="form-group"><label>Giờ kết thúc *</label><input type="time" name="GioKetThuc" class="form-control" value="09:30" required></div>
-        <div class="form-group full"><label>Phòng học *</label><input type="text" name="PhongHoc" class="form-control" placeholder="VD: A2-304" required></div>
+        <div class="form-group full"><label>Phòng học *</label><input type="text" name="PhongHoc" class="form-control" placeholder="VD: A3-202" required></div>
       </div>
       <div class="form-actions">
         <button type="submit" class="btn btn-primary">Lưu lịch học</button>
@@ -171,12 +283,6 @@ include __DIR__ . '/../includes/header.php';
 
 <?php if ($action === 'edit' && $editRow): ?>
 <section class="card">
-  <div class="card-header">
-    <div>
-      <div class="card-title">Đang sửa lịch học #<?= (int)$editRow['MaLichHoc'] ?> — <?= e($editRow['MaLHP']) ?></div>
-      <div class="card-desc">Cập nhật thông tin thời khóa biểu rồi bấm Lưu</div>
-    </div>
-  </div>
   <div class="card-body">
     <form method="post">
       <input type="hidden" name="post_action" value="edit">
@@ -195,12 +301,12 @@ include __DIR__ . '/../includes/header.php';
         <div class="form-group">
           <label>Thứ *</label>
           <select name="Thu" class="form-control">
-            <?php foreach (['Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7'] as $t): ?>
+            <?php foreach (['Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7','Chủ nhật'] as $t): ?>
               <option value="<?= $t ?>" <?= $editRow['Thu'] === $t ? 'selected' : '' ?>><?= $t ?></option>
             <?php endforeach; ?>
           </select>
         </div>
-        <div class="form-group"><label>Tiết bắt đầu *</label><input type="number" min="1" max="15" name="TietBatDau" class="form-control" value="<?= (int)$editRow['TietBatDau'] ?>" required></div>
+        <div class="form-group"><label>Tiết bắt đầu *</label><input type="number" min="1" max="12" name="TietBatDau" class="form-control" value="<?= (int)$editRow['TietBatDau'] ?>" required></div>
         <div class="form-group"><label>Số tiết *</label><input type="number" min="1" max="10" name="SoTiet" class="form-control" value="<?= (int)$editRow['SoTiet'] ?>" required></div>
         <div class="form-group"><label>Giờ bắt đầu *</label><input type="time" name="GioBatDau" class="form-control" value="<?= e(substr($editRow['GioBatDau'], 0, 5)) ?>" required></div>
         <div class="form-group"><label>Giờ kết thúc *</label><input type="time" name="GioKetThuc" class="form-control" value="<?= e(substr($editRow['GioKetThuc'], 0, 5)) ?>" required></div>
@@ -214,7 +320,6 @@ include __DIR__ . '/../includes/header.php';
   </div>
 </section>
 <?php endif; ?>
-
 <section class="card">
   <div class="card-header">
     <div>
@@ -231,7 +336,7 @@ include __DIR__ . '/../includes/header.php';
             <th>Mã LHP</th>
             <th>Học phần</th>
             <th>Học kỳ / Năm học</th>
-            <th>Thứ / Tiết</th>
+            <th>Thứ / Tiết bắt đầu / Số tiết học</th>
             <th>Giờ học</th>
             <th>Phòng</th>
             <th>Thao tác</th>
@@ -243,7 +348,7 @@ include __DIR__ . '/../includes/header.php';
             <td><span class="badge badge-gv"><?= e($row['MaLHP']) ?></span></td>
             <td><strong><?= e($row['MaHP']) ?></strong> — <?= e($row['TenHP']) ?></td>
             <td><?= e($row['HocKy'] . ' (' . $row['NamHoc'] . ')') ?></td>
-            <td><?= e($row['Thu']) ?> • Tiết <?= (int)$row['TietBatDau'] ?> (<?= (int)$row['SoTiet'] ?> tiết)</td>
+            <td><?= e($row['Thu']) ?> • Tiết bắt đầu <?= (int)$row['TietBatDau'] ?> • Số tiết <?= (int)$row['SoTiet'] ?></td>
             <td><?= e(substr($row['GioBatDau'], 0, 5)) ?> - <?= e(substr($row['GioKetThuc'], 0, 5)) ?></td>
             <td><strong><?= e($row['PhongHoc']) ?></strong></td>
             <td>
@@ -266,5 +371,4 @@ include __DIR__ . '/../includes/header.php';
   </div>
 </section>
 <?php endif; ?>
-
 <?php include __DIR__ . '/../includes/footer.php'; ?>
