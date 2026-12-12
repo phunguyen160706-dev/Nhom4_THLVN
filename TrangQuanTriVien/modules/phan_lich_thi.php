@@ -92,14 +92,17 @@ $rows = $pdo->query(
 )->fetchAll();
 
 $editRow = null;
-if ($action === 'edit' && count($rows) > 0) {
-    foreach ($rows as $r) {
-        if ((int)$r['MaLichThi'] === $editId) {
-            $editRow = $r;
-            break;
-        }
-    }
-    if (!$editRow) $editRow = $rows[0];
+if ($action === 'edit' && $editId > 0) {
+    $stmtEdit = $pdo->prepare(
+        "SELECT lt.*, hp.MaHP, hp.TenHP
+         FROM LichThi lt
+         JOIN LopHocPhan lhp ON lhp.MaLHP = lt.MaLHP
+         JOIN HocPhan hp ON hp.MaHP = lhp.MaHP
+         WHERE lt.MaLichThi = :id
+         LIMIT 1"
+    );
+    $stmtEdit->execute([':id' => $editId]);
+    $editRow = $stmtEdit->fetch() ?: null;
 }
 
 $titles = [
@@ -145,7 +148,7 @@ include __DIR__ . '/../includes/header.php';
         <div class="form-group"><label>Giờ bắt đầu *</label><input type="time" name="GioBatDau" class="form-control" value="07:30" required></div>
         <div class="form-group"><label>Giờ kết thúc *</label><input type="time" name="GioKetThuc" class="form-control" value="09:00" required></div>
         <div class="form-group"><label>Phòng thi *</label><input type="text" name="PhongThi" class="form-control" required></div>
-        <div class="form-group full">
+        <div class="form-group">
           <label>Hình thức thi *</label>
           <select name="HinhThucThi" class="form-control">
             <option value="Tự luận">Tự luận</option>
@@ -169,7 +172,7 @@ include __DIR__ . '/../includes/header.php';
 <section class="card">
   <div class="card-header">
     <div>
-      <div class="card-title">Đang sửa lịch thi #<?= (int)$editRow['MaLichThi'] ?> — <?= e($editRow['MaLHP']) ?></div>
+      <div class="card-title">Đang sửa lịch thi — <span id="editMaLHP"><?= e($editRow['MaLHP']) ?></span></div>
       <div class="card-desc">Chỉnh sửa thông tin kỳ thi rồi nhấn Cập nhật</div>
     </div>
   </div>
@@ -180,7 +183,7 @@ include __DIR__ . '/../includes/header.php';
       <div class="form-grid">
         <div class="form-group">
           <label>Lớp học phần *</label>
-          <select name="MaLHP" class="form-control" required>
+          <select name="MaLHP" id="selectEditMaLHP" class="form-control" required>
             <?php foreach ($lopHocPhans as $lhp): ?>
               <option value="<?= e($lhp['MaLHP']) ?>" <?= $editRow['MaLHP'] === $lhp['MaLHP'] ? 'selected' : '' ?>>
                 <?= e($lhp['MaLHP'] . ' - ' . $lhp['TenHP'] . ' (' . $lhp['HocKy'] . ')') ?>
@@ -192,11 +195,11 @@ include __DIR__ . '/../includes/header.php';
         <div class="form-group"><label>Giờ bắt đầu *</label><input type="time" name="GioBatDau" class="form-control" value="<?= e(substr($editRow['GioBatDau'], 0, 5)) ?>" required></div>
         <div class="form-group"><label>Giờ kết thúc *</label><input type="time" name="GioKetThuc" class="form-control" value="<?= e(substr($editRow['GioKetThuc'], 0, 5)) ?>" required></div>
         <div class="form-group"><label>Phòng thi *</label><input type="text" name="PhongThi" class="form-control" value="<?= e($editRow['PhongThi']) ?>" required></div>
-        <div class="form-group full">
+        <div class="form-group">
           <label>Hình thức thi *</label>
           <select name="HinhThucThi" class="form-control">
-            <?php foreach (['Tự luận','Trắc nghiệm','Thực hành máy tính','Vấn đáp / Đồ án'] as $ht): ?>
-              <option value="<?= $ht ?>" <?= $editRow['HinhThucThi'] === $ht ? 'selected' : '' ?>><?= $ht ?></option>
+            <?php foreach (['Tự luận','Trắc nghiệm','Thực hành máy tính','Vấn đáp','Bài luận','Vấn đáp / Đồ án'] as $ht): ?>
+              <option value="<?= e($ht) ?>" <?= $editRow['HinhThucThi'] === $ht ? 'selected' : '' ?>><?= e($ht) ?></option>
             <?php endforeach; ?>
           </select>
         </div>
@@ -208,6 +211,12 @@ include __DIR__ . '/../includes/header.php';
     </form>
   </div>
 </section>
+<script>
+document.getElementById('selectEditMaLHP')?.addEventListener('change', function () {
+  const target = document.getElementById('editMaLHP');
+  if (target) target.textContent = this.value;
+});
+</script>
 <?php endif; ?>
 
 <section class="card">
@@ -261,5 +270,4 @@ include __DIR__ . '/../includes/header.php';
   </div>
 </section>
 <?php endif; ?>
-
 <?php include __DIR__ . '/../includes/footer.php'; ?>

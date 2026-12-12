@@ -92,19 +92,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($postAction === 'delete') {
         $id = (int)($_POST['MaTK'] ?? 0);
 
-        $info = $pdo->prepare("SELECT HoTen, MaSV FROM SinhVien WHERE MaTK = :id LIMIT 1");
+        $info = $pdo->prepare("SELECT MaSV, HoTen FROM SinhVien WHERE MaTK = :id LIMIT 1");
         $info->execute([':id' => $id]);
         $sv = $info->fetch();
         $targetText = ($sv && $sv['HoTen'] && $sv['MaSV'])
             ? "sinh viên \"{$sv['HoTen']}\" có mã sinh viên là \"{$sv['MaSV']}\""
             : "tài khoản #{$id}";
-
         try {
+            $pdo->beginTransaction();
+            if ($sv && !empty($sv['MaSV'])) {
+                $maSV = $sv['MaSV'];
+                // Xóa các bảng liên kết theo MaSV trước (nếu bảng tồn tại trong DB)
+                foreach (['DiemThi', 'DangKyHoc', 'SinhVien'] as $table) {
+                    $checkCol = $pdo->prepare(
+                        "SELECT COUNT(*) FROM information_schema.COLUMNS
+                         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = :tbl AND COLUMN_NAME = 'MaSV'"
+                    );
+                    $checkCol->execute([':tbl' => $table]);
+                    if ((int)$checkCol->fetchColumn() > 0) {
+                        $delRel = $pdo->prepare("DELETE FROM `{$table}` WHERE MaSV = :masv");
+                        $delRel->execute([':masv' => $maSV]);
+                    }
+                }
+            }
             $stmt = $pdo->prepare("DELETE FROM TaiKhoan WHERE MaTK = :id");
             $stmt->execute([':id' => $id]);
+            $pdo->commit();
             $msg = "Đã xóa thành công cho {$targetText}";
         } catch (PDOException $ex) {
-            $err = "Không thể xóa {$targetText} vì đang được liên kết dữ liệu.";
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            $err = "Không thể xóa {$targetText}: " . $ex->getMessage();
         }
         $action = 'delete';
     }
@@ -215,9 +232,9 @@ include __DIR__ . '/../includes/header.php';
         </thead>
         <tbody>
           <?php foreach ($accounts as $row):
-            $confirmLabel = ($row['HoTen'] && $row['MaSV'])
-                ? 'sinh viên "' . $row['HoTen'] . '" có mã sinh viên là "' . $row['MaSV'] . '"'
-                : 'tài khoản "' . $row['TenDangNhap'] . '"';
+            $confirmMsg = ($row['HoTen'] && $row['MaSV'])
+                ? 'Bạn có chắc chắn xóa tài khoản của Sinh viên "' . $row['HoTen'] . '" với mã sinh viên "' . $row['MaSV'] . '" này không?'
+                : 'Bạn có muốn xóa tài khoản "' . $row['TenDangNhap'] . '" này hay không?';
           ?>
           <tr>
             <td>#<?= (int)$row['MaTK'] ?></td>
@@ -253,7 +270,7 @@ include __DIR__ . '/../includes/header.php';
                 <?php if ($action !== 'delete'): ?>
                   <a href="<?= e($selfFile) ?>?action=role" class="btn btn-warning btn-sm">Phân quyền</a>
                 <?php endif; ?>
-                <form method="post" onsubmit="return confirm(<?= e(json_encode('Bạn có muốn xóa ' . $confirmLabel . ' không?', JSON_UNESCAPED_UNICODE)) ?>);">
+                <form method="post" class="js-delete-form" data-msg="<?= e($confirmMsg) ?>">
                   <input type="hidden" name="post_action" value="delete">
                   <input type="hidden" name="MaTK" value="<?= (int)$row['MaTK'] ?>">
                   <button type="submit" class="btn <?= $action === 'delete' ? 'btn-danger' : 'btn-danger-soft' ?> btn-sm">Xóa</button>
@@ -269,4 +286,47 @@ include __DIR__ . '/../includes/header.php';
   </div>
 </section>
 <?php endif; ?>
+
+<div id="delModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.55);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#fff;color:#0f172a;width:100%;max-width:420px;border-radius:12px;padding:24px;box-shadow:0 20px 40px rgba(0,0,0,0.25);text-align:center;">
+    <h3 style="margin:0 0 10px;font-size:18px;font-weight:700;">Xác nhận xóa</h3>
+    <p id="delModalText" style="margin:0 0 22px;font-size:14px;color:#475569;"></p>
+    <div style="display:flex;gap:10px;">
+      <button type="button" id="btnDelOk" style="flex:1;padding:10px 14px;border:none;border-radius:8px;background:#dc2626;color:#fff;font-size:14px;font-weight:600;cursor:pointer;">Đồng ý</button>
+      <button type="button" id="btnDelCancel" style="flex:1;padding:10px 14px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;color:#334155;font-size:14px;font-weight:600;cursor:pointer;">Hủy</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var modal = document.getElementById('delModal');
+  var text = document.getElementById('delModalText');
+  var btnOk = document.getElementById('btnDelOk');
+  var btnCancel = document.getElementById('btnDelCancel');
+  var currentForm = null;
+
+  document.querySelectorAll('.js-delete-form').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      currentForm = f;
+      text.textContent = f.getAttribute('data-msg');
+      modal.style.display = 'flex';
+    });
+  });
+
+  function hideModal() {
+    modal.style.display = 'none';
+    currentForm = null;
+  }
+
+  btnOk.addEventListener('click', function () {
+    if (currentForm) currentForm.submit();
+  });
+  btnCancel.addEventListener('click', hideModal);
+  modal.addEventListener('click', function (e) {
+    if (e.target === modal) hideModal();
+  });
+})();
+</script>
 <?php include __DIR__ . '/../includes/footer.php'; ?>
