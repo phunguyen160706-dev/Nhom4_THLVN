@@ -86,10 +86,10 @@ $activeAction = $activeAction ?? 'list';
 
 <div id="exitConfirmModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.55);z-index:9999;align-items:center;justify-content:center;padding:16px;">
   <div style="background:#ffffff;color:#0f172a;width:100%;max-width:360px;border-radius:12px;padding:24px;box-shadow:0 20px 40px rgba(0,0,0,0.25);text-align:center;">
-    <h3 style="margin:0 0 10px;font-size:18px;font-weight:700;">Xác nhận thoát</h3>
-    <p style="margin:0 0 20px;font-size:14px;color:#475569;">Bạn có chắc chắn muốn thoát không?</p>
+    <h3 style="margin:0 0 10px;font-size:18px;font-weight:700;">Xác nhận đăng xuất</h3>
+    <p style="margin:0 0 20px;font-size:14px;color:#475569;">Bạn có chắc chắn muốn đăng xuất không?</p>
     <div style="display:flex;gap:10px;">
-      <a href="<?= e($bp) ?>logout.php" style="flex:1;padding:10px 14px;border-radius:8px;background:#dc2626;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;">Có</a>
+      <a href="<?= e($bp) ?>logout.php" style="flex:1;padding:10px 14px;border-radius:8px;background:#dc2626;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;">Đồng ý</a>
       <button type="button" id="btnCancelExit" style="flex:1;padding:10px 14px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-size:14px;font-weight:600;cursor:pointer;">Không</button>
     </div>
   </div>
