@@ -20,13 +20,13 @@ $activeAction = $activeAction ?? 'list';
     <div class="nav-label">Menu chức năng</div>
 
     <!-- 1. Kiểm soát tài khoản -->
-    <div class="menu-group <?= $activeModule === 'kiem_soat_tai_khoan' ? 'open' : '' ?>">
+    <div class="menu-group <?= $activeModule === 'tai_khoan' ? 'open' : '' ?>">
       <button type="button" class="menu-toggle">
         <span>Kiểm soát tài khoản</span>
         <span class="chevron">▸</span>
       </button>
       <div class="submenu">
-        <a href="<?= e($bp) ?>modules/kiem_soat_tai_khoan.php?action=list" class="<?= ($activeModule === 'tai_khoan' && $activeAction === 'list') ? 'active' : '' ?>">• Danh sách tài khoản</a> 
+        <a href="<?= e($bp) ?>modules/kiem_soat_tai_khoan.php?action=list" class="<?= ($activeModule === 'tai_khoan' && $activeAction === 'list') ? 'active' : '' ?>">• Danh sách tài khoản</a>
         <a href="<?= e($bp) ?>modules/kiem_soat_tai_khoan.php?action=add" class="<?= ($activeModule === 'tai_khoan' && $activeAction === 'add') ? 'active' : '' ?>">• Thêm tài khoản</a>
         <a href="<?= e($bp) ?>modules/kiem_soat_tai_khoan.php?action=role" class="<?= ($activeModule === 'tai_khoan' && $activeAction === 'role') ? 'active' : '' ?>">• Cập nhật quyền tài khoản</a>
         <a href="<?= e($bp) ?>modules/kiem_soat_tai_khoan.php?action=delete" class="<?= ($activeModule === 'tai_khoan' && $activeAction === 'delete') ? 'active' : '' ?>">• Xóa tài khoản</a>
@@ -40,10 +40,10 @@ $activeAction = $activeAction ?? 'list';
         <span class="chevron">▸</span>
       </button>
       <div class="submenu">
-        <a href="<?= e($bp) ?>modules/phan_lich_hoc.php?action=list" class="<?= ($activeModule === 'lich_hoc' && $activeAction === 'list') ? 'active' : '' ?>">• Danh sách lịch học</a> 
-        <a href="<?= e($bp) ?>modules/phan_lich_hoc.php?action=add" class="<?= ($activeModule === 'lich_hoc' && $activeAction === 'add') ? 'active' : '' ?>">• Thêm lịch học</a>
-        <a href="<?= e($bp) ?>modules/phan_lich_hoc.php?action=edit" class="<?= ($activeModule === 'lich_hoc' && $activeAction === 'edit') ? 'active' : '' ?>">• Sửa lịch học</a>
-        <a href="<?= e($bp) ?>modules/phan_lich_hoc.php?action=delete" class="<?= ($activeModule === 'lich_hoc' && $activeAction === 'delete') ? 'active' : '' ?>">• Xóa lịch học</a>
+        <a href="<?= e($bp) ?>modules/phan_lich_hoc.php?action=list" class="<?= ($activeModule === 'phan_lich_hoc' && $activeAction === 'list') ? 'active' : '' ?>">• Danh sách lịch học</a>
+        <a href="<?= e($bp) ?>modules/phan_lich_hoc.php?action=add" class="<?= ($activeModule === 'phan_lich_hoc' && $activeAction === 'add') ? 'active' : '' ?>">• Thêm lịch học</a>
+        <a href="<?= e($bp) ?>modules/phan_lich_hoc.php?action=edit" class="<?= ($activeModule === 'phan_lich_hoc' && $activeAction === 'edit') ? 'active' : '' ?>">• Sửa lịch học</a>
+        <a href="<?= e($bp) ?>modules/phan_lich_hoc.php?action=delete" class="<?= ($activeModule === 'phan_lich_hoc' && $activeAction === 'delete') ? 'active' : '' ?>">• Xóa lịch học</a>
       </div>
     </div>
 
@@ -54,10 +54,10 @@ $activeAction = $activeAction ?? 'list';
         <span class="chevron">▸</span>
       </button>
       <div class="submenu">
-        <a href="<?= e($bp) ?>modules/phan_lich_thi.php?action=list" class="<?= ($activeModule === 'lich_thi' && $activeAction === 'list') ? 'active' : '' ?>">• Danh sách lịch thi</a> 
-        <a href="<?= e($bp) ?>modules/phan_lich_thi.php?action=add" class="<?= ($activeModule === 'lich_thi' && $activeAction === 'add') ? 'active' : '' ?>">• Thêm lịch thi</a>
-        <a href="<?= e($bp) ?>modules/phan_lich_thi.php?action=edit" class="<?= ($activeModule === 'lich_thi' && $activeAction === 'edit') ? 'active' : '' ?>">• Sửa lịch thi</a>
-        <a href="<?= e($bp) ?>modules/phan_lich_thi.php?action=delete" class="<?= ($activeModule === 'lich_thi' && $activeAction === 'delete') ? 'active' : '' ?>">• Xóa lịch thi</a>
+        <a href="<?= e($bp) ?>modules/phan_lich_thi.php?action=list" class="<?= ($activeModule === 'phan_lich_thi' && $activeAction === 'list') ? 'active' : '' ?>">• Danh sách lịch thi</a>
+        <a href="<?= e($bp) ?>modules/phan_lich_thi.php?action=add" class="<?= ($activeModule === 'phan_lich_thi' && $activeAction === 'add') ? 'active' : '' ?>">• Thêm lịch thi</a>
+        <a href="<?= e($bp) ?>modules/phan_lich_thi.php?action=edit" class="<?= ($activeModule === 'phan_lich_thi' && $activeAction === 'edit') ? 'active' : '' ?>">• Sửa lịch thi</a>
+        <a href="<?= e($bp) ?>modules/phan_lich_thi.php?action=delete" class="<?= ($activeModule === 'phan_lich_thi' && $activeAction === 'delete') ? 'active' : '' ?>">• Xóa lịch thi</a>
       </div>
     </div>
 
@@ -68,16 +68,17 @@ $activeAction = $activeAction ?? 'list';
         <span class="chevron">▸</span>
       </button>
       <div class="submenu">
-        <a href="<?= e($bp) ?>modules/quan_ly_diem.php?action=list" class="<?= ($activeModule === 'quan_ly_diem' && $activeAction === 'list') ? 'active' : '' ?>">• Danh sách điểm</a> 
+        <a href="<?= e($bp) ?>modules/quan_ly_diem.php?action=list" class="<?= ($activeModule === 'quan_ly_diem' && $activeAction === 'list') ? 'active' : '' ?>">• Danh sách điểm</a>
         <a href="<?= e($bp) ?>modules/quan_ly_diem.php?action=add" class="<?= ($activeModule === 'quan_ly_diem' && $activeAction === 'add') ? 'active' : '' ?>">• Thêm điểm</a>
         <a href="<?= e($bp) ?>modules/quan_ly_diem.php?action=edit" class="<?= ($activeModule === 'quan_ly_diem' && $activeAction === 'edit') ? 'active' : '' ?>">• Sửa điểm</a>
         <a href="<?= e($bp) ?>modules/quan_ly_diem.php?action=delete" class="<?= ($activeModule === 'quan_ly_diem' && $activeAction === 'delete') ? 'active' : '' ?>">• Xóa điểm</a>
       </div>
     </div>
   </nav>
-    <!-- Nút đăng xuất -->
+
+  <!-- Nút đăng xuất -->
   <div class="sidebar-footer">
-    <div class="sidebar-footer-info">
+    <div class="sidebar-footer-info" style="display:flex;justify-content:center;align-items:center;width:100%;">
       <button type="button" id="btnLogoutExit" class="btn-logout">Đăng xuất</button>
     </div>
   </div>
@@ -88,7 +89,8 @@ $activeAction = $activeAction ?? 'list';
     <h3 style="margin:0 0 10px;font-size:18px;font-weight:700;">Xác nhận thoát</h3>
     <p style="margin:0 0 20px;font-size:14px;color:#475569;">Bạn có chắc chắn muốn thoát không?</p>
     <div style="display:flex;gap:10px;">
-<a href="logout.php" style="flex:1;padding:10px 14px;border-radius:8px;background:#dc2626;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;">Có</a><button type="button" id="btnCancelExit" style="flex:1;padding:10px 14px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-size:14px;font-weight:600;cursor:pointer;">Không</button>
+      <a href="<?= e($bp) ?>logout.php" style="flex:1;padding:10px 14px;border-radius:8px;background:#dc2626;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;">Có</a>
+      <button type="button" id="btnCancelExit" style="flex:1;padding:10px 14px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-size:14px;font-weight:600;cursor:pointer;">Không</button>
     </div>
   </div>
 </div>
