@@ -12,18 +12,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $postAction = $_POST['post_action'] ?? '';
 
     if ($postAction === 'add') {
-        $maSV      = trim($_POST['MaSV'] ?? '');
-        $username  = $maSV;
+        $username  = trim($_POST['TenDangNhap'] ?? '');
+        $maSV      = $username;
         $password  = $_POST['MatKhauTK'] ?? '';
         $vaiTro    = $_POST['VaiTro'] ?? 'SinhVien';
         $trangThai = $_POST['TrangThai'] ?? 'HoatDong';
         $hoTen     = trim($_POST['HoTen'] ?? '');
-        $maNganh   = trim($_POST['MaNganh'] ?? ($nganhHocs[0]['MaNganh'] ?? ''));
+        $maNganh   = trim($_POST['MaNganh'] ?? '');
 
-        if ($maSV === '' || $password === '') {
-            $err = 'Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.';
-        } elseif ($hoTen === '' && $vaiTro === 'SinhVien') {
-            $err = 'Vui lòng nhập họ tên sinh viên.';
+        // Kiểm tra dữ liệu ở máy chủ trước khi lưu
+        if (!preg_match('/^[A-Za-z0-9_]{4,20}$/', $username)) {
+            $err = 'Tên đăng nhập phải có từ 4–20 ký tự, bao gồm (chữ không dấu, số, dấu gạch dưới).';
+        } elseif (mb_strlen($password, 'UTF-8') < 4) {
+            $err = 'Mật khẩu phải có ít nhất 4 ký tự.';
+        } elseif (!in_array($vaiTro, ['SinhVien', 'Admin'], true)) {
+            $err = 'Vai trò không hợp lệ.';
+        } elseif (!in_array($trangThai, ['HoatDong', 'BiKhoa'], true)) {
+            $err = 'Trạng thái tài khoản không hợp lệ.';
+        } elseif ($vaiTro === 'SinhVien' &&
+            !preg_match('/^[\\p{L}]+(?:\\s+[\\p{L}]+)+$/u', $hoTen)) {
+            $err = 'Vui lòng nhập đầy đủ họ tên, gồm ít nhất 2 từ và không chứa số hoặc ký tự đặc biệt.';
+        } elseif ($vaiTro === 'SinhVien' && $maNganh === '') {
+            $err = 'Vui lòng chọn ngành học cho sinh viên.';
         } else {
             $checkUser = $pdo->prepare("SELECT COUNT(*) FROM TaiKhoan WHERE TenDangNhap = :u");
             $checkUser->execute([':u' => $username]);
@@ -46,7 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ]);
                     $newMaTK = (int)$pdo->lastInsertId();
 
-                    if ($hoTen !== '') {
+                    if ($vaiTro === 'SinhVien') {
                         $stmtSV = $pdo->prepare(
                             "INSERT INTO SinhVien (MaSV, HoTen, MaNganh, MaTK)
                              VALUES (:masv, :hoten, :manganh, :matk)"
@@ -57,16 +67,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             ':manganh' => $maNganh,
                             ':matk'    => $newMaTK,
                         ]);
-                        $msg = "Đã thêm thành công cho sinh viên \"{$hoTen}\" có mã sinh viên là \"{$maSV}\"";
-                    } else {
-                        $msg = "Đã thêm thành công tài khoản \"{$username}\"";
                     }
 
                     $pdo->commit();
+
+                    $msg = ($vaiTro === 'SinhVien')
+                        ? "Đã thêm thành công sinh viên \"{$hoTen}\" có mã sinh viên \"{$maSV}\"."
+                        : "Đã thêm thành công tài khoản \"{$username}\".";
                     $action = 'list';
                 } catch (PDOException $ex) {
-                    if ($pdo->inTransaction()) $pdo->rollBack();
-                    $err = 'Tên đăng nhập đã tồn tại, dữ liệu không hợp lệ.';
+                    if ($pdo->inTransaction()) {
+                        $pdo->rollBack();
+                    }
+                    $err = 'Không thể thêm tài khoản. Tên đăng nhập có thể đã tồn tại hoặc dữ liệu chưa hợp lệ.';
                 }
             }
         }
@@ -74,16 +87,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $id        = (int)($_POST['MaTK'] ?? 0);
         $trangThai = $_POST['TrangThai'] ?? 'HoatDong';
 
-        $curStmt = $pdo->prepare("SELECT VaiTro FROM TaiKhoan WHERE MaTK = :id LIMIT 1");
-        $curStmt->execute([':id' => $id]);
-        $vaiTro = (string)($curStmt->fetchColumn() ?: 'SinhVien');
-
         $info = $pdo->prepare("SELECT HoTen, MaSV FROM SinhVien WHERE MaTK = :id LIMIT 1");
         $info->execute([':id' => $id]);
         $sv = $info->fetch();
 
-        $stmt = $pdo->prepare("UPDATE TaiKhoan SET VaiTro = :v, TrangThai = :t WHERE MaTK = :id");
-        $stmt->execute([':v' => $vaiTro, ':t' => $trangThai, ':id' => $id]);
+        // Chức năng này chỉ cập nhật trạng thái mở/khóa tài khoản
+        $stmt = $pdo->prepare("UPDATE TaiKhoan SET TrangThai = :t WHERE MaTK = :id");
+        $stmt->execute([':t' => $trangThai, ':id' => $id]);
 
         $msg = ($sv && $sv['HoTen'] && $sv['MaSV'])
             ? "Đã cập nhật thành công trạng thái mới cho sinh viên có mã sinh viên là \"{$sv['MaSV']}\""
@@ -149,6 +159,21 @@ $activeAction = $action;
 include __DIR__ . '/../includes/header.php';
 ?>
 
+<style>
+.field-error {
+    display: block;
+    min-height: 16px;
+    margin-top: 5px;
+    color: #dc2626;
+    font-size: 12px;
+    line-height: 1.4;
+}
+.field-invalid {
+    border-color: #dc2626 !important;
+    box-shadow: 0 0 0 1px #dc2626;
+}
+</style>
+
 <?php if ($msg): ?><div class="alert alert-success"><?= e($msg) ?></div><?php endif; ?>
 <?php if ($err): ?><div class="alert alert-danger"><?= e($err) ?></div><?php endif; ?>
 
@@ -162,24 +187,32 @@ include __DIR__ . '/../includes/header.php';
     <a href="<?= e($selfFile) ?>?action=list" class="btn btn-outline btn-sm">← Về danh sách</a>
   </div>
   <div class="card-body">
-    <form method="post">
+    <form method="post" id="accountForm" novalidate>
       <input type="hidden" name="post_action" value="add">
       <div class="form-grid">
         <div class="form-group">
-          <label>Tên đăng nhập *</label>
-          <input type="text" name="MaSV" class="form-control" required placeholder="VD: 4551050099/admin1">
+          <label for="username">Tên đăng nhập *</label>
+          <input type="text" name="TenDangNhap" id="username" class="form-control"
+                 required minlength="4" maxlength="20" autocomplete="username"
+                 placeholder="VD: 4551050099/admin1">
+          <small class="field-error" id="username-error" aria-live="polite"></small>
+        </div>
+        <div class="form-group" id="hoTenGroup">
+          <label for="hoTen">Họ tên *</label>
+          <input type="text" name="HoTen" id="hoTen" class="form-control"
+                 placeholder="VD: Nguyễn Văn An" autocomplete="name">
+          <small class="field-error" id="hoTen-error" aria-live="polite"></small>
         </div>
         <div class="form-group">
-          <label>Họ tên *</label>
-          <input type="text" name="HoTen" class="form-control" placeholder="VD: Nguyễn Văn A">
-        </div>
-        <div class="form-group">
-          <label>Mật khẩu *</label>
-          <input type="password" name="MatKhauTK" class="form-control" required minlength="4">
+          <label for="password">Mật khẩu *</label>
+          <input type="password" name="MatKhauTK" id="password" class="form-control"
+                 required minlength="4" autocomplete="new-password"
+                 placeholder="Ít nhất 4 ký tự">
+          <small class="field-error" id="password-error" aria-live="polite"></small>
         </div>
         <div class="form-group">
           <label>Vai trò *</label>
-          <select name="VaiTro" class="form-control">
+          <select name="VaiTro" id="vaiTro" class="form-control">
             <option value="SinhVien">SinhVien</option>
             <option value="Admin">Admin</option>
           </select>
@@ -191,13 +224,14 @@ include __DIR__ . '/../includes/header.php';
             <option value="BiKhoa">BiKhoa</option>
           </select>
         </div>
-        <div class="form-group">
-          <label>Ngành học</label>
-          <select name="MaNganh" class="form-control">
+        <div class="form-group" id="maNganhGroup">
+          <label for="maNganh">Ngành học *</label>
+          <select name="MaNganh" id="maNganh" class="form-control">
             <?php foreach ($nganhHocs as $nh): ?>
               <option value="<?= e($nh['MaNganh']) ?>"><?= e($nh['MaNganh'] . ' - ' . $nh['TenNganh']) ?></option>
             <?php endforeach; ?>
           </select>
+          <small class="field-error" id="maNganh-error" aria-live="polite"></small>
         </div>
       </div>
       <div class="form-actions">
@@ -233,8 +267,8 @@ include __DIR__ . '/../includes/header.php';
         <tbody>
           <?php foreach ($accounts as $row):
             $confirmMsg = ($row['HoTen'] && $row['MaSV'])
-                ? 'Bạn có chắc chắn xóa tài khoản của Sinh viên "' . $row['HoTen'] . '" với mã sinh viên "' . $row['MaSV'] . '" này không?'
-                : 'Bạn có muốn xóa tài khoản "' . $row['TenDangNhap'] . '" này hay không?';
+                ? 'Bạn có chắc chắn xóa tài khoản của Sinh viên "' . $row['HoTen'] . '" với mã sinh viên "' . $row['MaSV'] . '" không?'
+                : 'Bạn có chắc chắn xóa tài khoản "' . $row['TenDangNhap'] . '" này không?';
           ?>
           <tr>
             <td>#<?= (int)$row['MaTK'] ?></td>
@@ -297,6 +331,106 @@ include __DIR__ . '/../includes/header.php';
     </div>
   </div>
 </div>
+
+<script>
+(function () {
+    var form = document.getElementById('accountForm');
+    if (!form) return;
+
+    var username = document.getElementById('username');
+    var hoTen = document.getElementById('hoTen');
+    var password = document.getElementById('password');
+    var vaiTro = document.getElementById('vaiTro');
+    var hoTenGroup = document.getElementById('hoTenGroup');
+    var maNganhGroup = document.getElementById('maNganhGroup');
+    var maNganh = document.getElementById('maNganh');
+
+    function showError(input, message) {
+        document.getElementById(input.id + '-error').textContent = message;
+        input.classList.toggle('field-invalid', message !== '');
+    }
+
+    function checkUsername() {
+        var value = username.value.trim();
+        var valid = /^[A-Za-z0-9_]{4,20}$/.test(value);
+        showError(username, value === ''
+            ? 'Vui lòng nhập tên đăng nhập.'
+            : (!valid
+                ? 'Tên đăng nhập phải có 4–20 ký tự, chỉ gồm chữ không dấu, số và dấu gạch dưới (_).'
+                : ''));
+        return valid;
+    }
+
+    function checkHoTen() {
+        if (vaiTro.value !== 'SinhVien') {
+            showError(hoTen, '');
+            return true;
+        }
+
+        var value = hoTen.value.trim();
+        var valid = /^[\p{L}]+(?:\s+[\p{L}]+)+$/u.test(value);
+        showError(hoTen, value === ''
+            ? 'Vui lòng nhập đầy đủ họ và tên sinh viên.'
+            : (!valid
+                ? 'Họ tên phải có ít nhất 2 từ, không chứa số hoặc ký tự đặc biệt.'
+                : ''));
+        return valid;
+    }
+
+    function checkPassword() {
+        var value = password.value;
+        var valid = Array.from(value).length >= 4;
+        showError(password, value === ''
+            ? 'Vui lòng nhập mật khẩu.'
+            : (!valid ? 'Mật khẩu phải có ít nhất 4 ký tự.' : ''));
+        return valid;
+    }
+
+function updateStudentFields() {
+    var isStudent = vaiTro.value === 'SinhVien';
+
+    hoTenGroup.style.display = isStudent ? '' : 'none';
+    maNganhGroup.style.display = isStudent ? '' : 'none';
+
+    hoTen.required = isStudent;
+    maNganh.required = isStudent;
+
+    if (!isStudent) {
+        showError(hoTen, '');
+        document.getElementById('maNganh-error').textContent = '';
+    }
+}
+    username.addEventListener('input', checkUsername);
+    hoTen.addEventListener('input', checkHoTen);
+    password.addEventListener('input', checkPassword);
+    vaiTro.addEventListener('change', updateStudentFields);
+
+    form.addEventListener('reset', function () {
+        setTimeout(function () {
+            [username, hoTen, password].forEach(function (input) {
+                showError(input, '');
+            });
+            updateStudentFields();
+        }, 0);
+    });
+
+    form.addEventListener('submit', function (event) {
+        var valid = checkUsername() && checkPassword() && checkHoTen();
+
+        if (vaiTro.value === 'SinhVien' && maNganh.value === '') {
+            document.getElementById('maNganh-error').textContent =
+                'Vui lòng chọn ngành học cho sinh viên.';
+            valid = false;
+        }
+
+        if (!valid) {
+            event.preventDefault();
+        }
+    });
+
+    updateStudentFields();
+})();
+</script>
 
 <script>
 (function () {

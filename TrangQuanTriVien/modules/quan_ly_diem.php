@@ -16,6 +16,11 @@ $dangKys = $pdo->query(
      ORDER BY dk.MaDK ASC"
 )->fetchAll();
 
+$dangKyMap = [];
+foreach ($dangKys as $dk) {
+    $dangKyMap[(int)$dk['MaDK']] = $dk;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $postAction = $_POST['post_action'] ?? '';
 
@@ -24,9 +29,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $dqt  = (float)($_POST['DiemQuaTrinh'] ?? -1);
         $dthi = (float)($_POST['DiemThi'] ?? -1);
         $ttcb = $_POST['TrangThaiCongBo'] ?? 'DaCongBo';
+        $dkInfo = $dangKyMap[$maDK] ?? null;
+        $svLabel = $dkInfo
+            ? "sinh viên có mã sinh viên \"{$dkInfo['MaSV']}\""
+            : "sinh viên được chọn";
 
         if ($maDK <= 0 || $dqt < 0 || $dqt > 10 || $dthi < 0 || $dthi > 10) {
-            $err = 'Vui lòng chọn lượt đăng ký hợp lệ và nhập điểm trong khoảng 0 đến 10.';
+            $err = 'Vui lòng chọn sinh viên cần nhập điểm với thang điểm từ 0.0 đến 10.0';
         } else {
             $dtk = round($dqt * 0.4 + $dthi * 0.6, 2);
             $kq  = $dtk >= 4.0 ? 'Dat' : 'ChuaDat';
@@ -44,10 +53,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ':kq'   => $kq,
                     ':ttcb' => $ttcb,
                 ]);
-                $msg = 'Đã thêm bản ghi điểm thành công.';
+                $msg = "Đã thêm điểm thành công cho {$svLabel}.";
                 $action = 'list';
             } catch (PDOException $ex) {
-                $err = 'Lượt đăng ký này đã có điểm hoặc dữ liệu không hợp lệ.';
+                $err = "Không thể thêm điểm cho {$svLabel}. Dữ liệu không hợp lệ!";
             }
         }
     } elseif ($postAction === 'edit') {
@@ -56,8 +65,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $dthi = (float)($_POST['DiemThi'] ?? -1);
         $ttcb = $_POST['TrangThaiCongBo'] ?? 'DaCongBo';
 
+        $stmtInfo = $pdo->prepare(
+            "SELECT sv.MaSV, sv.HoTen, hp.TenHP
+             FROM Diem d
+             JOIN DangKyHocPhan dk ON dk.MaDK = d.MaDK
+             JOIN SinhVien sv ON sv.MaSV = dk.MaSV
+             JOIN LopHocPhan lhp ON lhp.MaLHP = dk.MaLHP
+             JOIN HocPhan hp ON hp.MaHP = lhp.MaHP
+             WHERE d.MaDiem = :id
+             LIMIT 1"
+        );
+        $stmtInfo->execute([':id' => $id]);
+        $diemInfo = $stmtInfo->fetch();
+        $svLabel = $diemInfo
+            ? "sinh viên có mã sinh viên \"{$diemInfo['MaSV']}\""
+            : "sinh viên này";
+
         if ($id <= 0 || $dqt < 0 || $dqt > 10 || $dthi < 0 || $dthi > 10) {
-            $err = 'Điểm phải nằm trong khoảng từ 0 đến 10.';
+            $err = 'Điểm phải nằm trong thang điểm  từ 0.0 đến 10.0';
         } else {
             $dtk = round($dqt * 0.4 + $dthi * 0.6, 2);
             $kq  = $dtk >= 4.0 ? 'Dat' : 'ChuaDat';
@@ -77,20 +102,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ':ttcb' => $ttcb,
                     ':id'   => $id,
                 ]);
-                $msg = "Điểm #{$id} đã được cập nhật thành công.";
+                $msg = "Đã cập nhật điểm thành công cho {$svLabel}.";
                 $action = 'list';
             } catch (PDOException $ex) {
-                $err = "Không thể cập nhật điểm #{$id}.";
+                $err = "Không thể cập nhật điểm cho {$svLabel}.";
             }
         }
     } elseif ($postAction === 'delete') {
         $id = (int)($_POST['MaDiem'] ?? 0);
+
+        $stmtInfo = $pdo->prepare(
+            "SELECT sv.MaSV, sv.HoTen, hp.TenHP
+             FROM Diem d
+             JOIN DangKyHocPhan dk ON dk.MaDK = d.MaDK
+             JOIN SinhVien sv ON sv.MaSV = dk.MaSV
+             JOIN LopHocPhan lhp ON lhp.MaLHP = dk.MaLHP
+             JOIN HocPhan hp ON hp.MaHP = lhp.MaHP
+             WHERE d.MaDiem = :id
+             LIMIT 1"
+        );
+        $stmtInfo->execute([':id' => $id]);
+        $diemInfo = $stmtInfo->fetch();
+        $svLabel = $diemInfo
+            ? "sinh viên có mã sinh viên \"{$diemInfo['MaSV']}\""
+            : "sinh viên này";
+
         try {
             $stmt = $pdo->prepare("DELETE FROM Diem WHERE MaDiem = :id");
             $stmt->execute([':id' => $id]);
-            $msg = "Điểm #{$id} đã được xóa.";
+            $msg = "Đã xóa điểm thành công của sinh viên {$svLabel}.";
         } catch (PDOException $ex) {
-            $err = "Không thể xóa điểm #{$id}.";
+            $err = "Không thể xóa điểm của sinh viên {$svLabel}.";
         }
         $action = 'delete';
     }
@@ -149,11 +191,11 @@ include __DIR__ . '/../includes/header.php';
       <input type="hidden" name="post_action" value="add">
       <div class="form-grid">
         <div class="form-group">
-          <label>Lượt đăng ký học phần *</label>
+          <label>Sinh viên *</label>
           <select name="MaDK" class="form-control" required>
             <?php foreach ($dangKys as $dk): ?>
               <option value="<?= (int)$dk['MaDK'] ?>">
-                <?= e('#' . $dk['MaDK'] . ' - ' . $dk['MaSV'] . ' - ' . $dk['HoTen'] . ' (' . $dk['MaLHP'] . ' - ' . $dk['TenHP'] . ')') ?>
+                <?= e($dk['MaSV'] . ' - ' . $dk['HoTen'] . ' (' . $dk['MaLHP'] . ' - ' . $dk['TenHP'] . ')') ?>
               </option>
             <?php endforeach; ?>
           </select>
@@ -237,6 +279,7 @@ include __DIR__ . '/../includes/header.php';
           <?php foreach ($rows as $row):
             $tk  = (float)$row['DiemTongKet'];
             $dat = $row['KetQua'] === 'Dat';
+            $confirmMsg = 'Bạn có chắc chắn xóa điểm của sinh viên có mã sinh viên "' . $row['MaSV'] . '"  với tên học phần ' . $row['TenHP'] . ' này không?';
           ?>
           <tr>
             <td><strong><?= e($row['MaSV']) ?></strong></td>
@@ -245,14 +288,14 @@ include __DIR__ . '/../includes/header.php';
             <td class="num"><?= number_format((float)$row['DiemQuaTrinh'], 1) ?></td>
             <td class="num"><?= number_format((float)$row['DiemThi'], 1) ?></td>
             <td class="num"><strong><?= number_format($tk, 2) ?></strong></td>
-            <td><span class="badge <?= $dat ? 'badge-active' : 'badge-locked' ?>"><?= $dat ? 'Đạt' : 'Chưa đạt' ?></span></td>
+            <td><span class="badge <?= $dat ? 'badge-active' : 'badge-locked' ?>" style="white-space: nowrap; display: inline-block; padding: 5px 12px;"><?= $dat ? 'Đạt' : 'Chưa đạt' ?></span></td>
             <td><span class="badge badge-warn"><?= e($row['TrangThaiCongBo']) ?></span></td>
             <td>
               <div class="action-cell">
                 <?php if ($action !== 'delete'): ?>
                   <a href="<?= e($selfFile) ?>?action=edit&id=<?= (int)$row['MaDiem'] ?>" class="btn btn-warning btn-sm">Sửa</a>
                 <?php endif; ?>
-                <form method="post" onsubmit="return confirm('Xác nhận xóa bản ghi điểm này?');">
+                <form method="post" class="js-delete-form" data-msg="<?= e($confirmMsg) ?>">
                   <input type="hidden" name="post_action" value="delete">
                   <input type="hidden" name="MaDiem" value="<?= (int)$row['MaDiem'] ?>">
                   <button type="submit" class="btn <?= $action === 'delete' ? 'btn-danger' : 'btn-danger-soft' ?> btn-sm">Xóa</button>
@@ -267,4 +310,47 @@ include __DIR__ . '/../includes/header.php';
   </div>
 </section>
 <?php endif; ?>
+
+<div id="delModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.55);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#fff;color:#0f172a;width:100%;max-width:420px;border-radius:12px;padding:24px;box-shadow:0 20px 40px rgba(0,0,0,0.25);text-align:center;">
+    <h3 style="margin:0 0 10px;font-size:18px;font-weight:700;">Xác nhận xóa</h3>
+    <p id="delModalText" style="margin:0 0 22px;font-size:14px;color:#475569;"></p>
+    <div style="display:flex;gap:10px;">
+      <button type="button" id="btnDelOk" style="flex:1;padding:10px 14px;border:none;border-radius:8px;background:#dc2626;color:#fff;font-size:14px;font-weight:600;cursor:pointer;">Đồng ý</button>
+      <button type="button" id="btnDelCancel" style="flex:1;padding:10px 14px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;color:#334155;font-size:14px;font-weight:600;cursor:pointer;">Hủy</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var modal = document.getElementById('delModal');
+  var text = document.getElementById('delModalText');
+  var btnOk = document.getElementById('btnDelOk');
+  var btnCancel = document.getElementById('btnDelCancel');
+  var currentForm = null;
+
+  document.querySelectorAll('.js-delete-form').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      currentForm = f;
+      text.textContent = f.getAttribute('data-msg');
+      modal.style.display = 'flex';
+    });
+  });
+
+  function hideModal() {
+    modal.style.display = 'none';
+    currentForm = null;
+  }
+
+  btnOk.addEventListener('click', function () {
+    if (currentForm) currentForm.submit();
+  });
+  btnCancel.addEventListener('click', hideModal);
+  modal.addEventListener('click', function (e) {
+    if (e.target === modal) hideModal();
+  });
+})();
+</script>
 <?php include __DIR__ . '/../includes/footer.php'; ?>

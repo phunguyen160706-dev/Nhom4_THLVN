@@ -44,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         ':phong' => $phong,
                         ':ht'    => $ht,
                     ]);
-                    $msg = "Đã thêm lịch thi cho lớp \"{$maLHP}\" ngày {$ngay}.";
+                    $msg = "Đã thêm lịch thi cho lớp \"{$maLHP}\".";
                     $action = 'list';
                 } else {
                     $id = (int)($_POST['MaLichThi'] ?? 0);
@@ -63,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         ':ht'    => $ht,
                         ':id'    => $id,
                     ]);
-                    $msg = "Đã cập nhật lịch thi #{$id} ({$maLHP}).";
+                    $msg = "Đã cập nhật lịch thi với mã lịch thi " . $maLHP . ".";
                     $action = 'list';
                 }
             } catch (PDOException $ex) {
@@ -90,6 +90,19 @@ $rows = $pdo->query(
      JOIN HocPhan hp ON hp.MaHP = lhp.MaHP
      ORDER BY lt.NgayThi ASC, lt.GioBatDau ASC"
 )->fetchAll();
+
+$lichThiTheoLHP = [];
+foreach ($rows as $r) {
+    if (!isset($lichThiTheoLHP[$r['MaLHP']])) {
+        $lichThiTheoLHP[$r['MaLHP']] = [
+            'NgayThi'     => $r['NgayThi'],
+            'GioBatDau'  => substr($r['GioBatDau'], 0, 5),
+            'GioKetThuc' => substr($r['GioKetThuc'], 0, 5),
+            'PhongThi'    => $r['PhongThi'],
+            'HinhThucThi' => $r['HinhThucThi'],
+        ];
+    }
+}
 
 $editRow = null;
 if ($action === 'edit' && $editId > 0) {
@@ -128,7 +141,7 @@ include __DIR__ . '/../includes/header.php';
   <div class="card-header">
     <div>
       <div class="card-title">Thêm lịch thi mới</div>
-      <div class="card-desc">Thiết lập ngày thi, giờ thi, phòng thi và hình thức thi</div>
+      <div class="card-desc">Điền thông tin yêu cầu vào  thi</div>
     </div>
     <a href="<?= e($selfFile) ?>?action=list" class="btn btn-outline btn-sm">← Về danh sách</a>
   </div>
@@ -173,11 +186,11 @@ include __DIR__ . '/../includes/header.php';
   <div class="card-header">
     <div>
       <div class="card-title">Đang sửa lịch thi — <span id="editMaLHP"><?= e($editRow['MaLHP']) ?></span></div>
-      <div class="card-desc">Chỉnh sửa thông tin kỳ thi rồi nhấn Cập nhật</div>
+      <div class="card-desc">Chỉnh sửa thông tin lịch thi rồi nhấn. Cập nhật</div>
     </div>
   </div>
   <div class="card-body">
-    <form method="post">
+    <form method="post" id="formEditLichThi">
       <input type="hidden" name="post_action" value="edit">
       <input type="hidden" name="MaLichThi" value="<?= (int)$editRow['MaLichThi'] ?>">
       <div class="form-grid">
@@ -190,8 +203,9 @@ include __DIR__ . '/../includes/header.php';
               </option>
             <?php endforeach; ?>
           </select>
+          <small id="editLhpNote" style="display:none;margin-top:6px;color:#b45309;font-size:12px;"></small>
         </div>
-        <div class="form-group"><label>Ngày thi *</label><input type="date" name="NgayThi" class="form-control" value="<?= e($editRow['NgayThi']) ?>" required></div>
+        <div class="form-group"><label>Ngày thi (mm/dd/yyyy) *</label><input type="date" name="NgayThi" class="form-control" value="<?= e($editRow['NgayThi']) ?>" required></div>
         <div class="form-group"><label>Giờ bắt đầu *</label><input type="time" name="GioBatDau" class="form-control" value="<?= e(substr($editRow['GioBatDau'], 0, 5)) ?>" required></div>
         <div class="form-group"><label>Giờ kết thúc *</label><input type="time" name="GioKetThuc" class="form-control" value="<?= e(substr($editRow['GioKetThuc'], 0, 5)) ?>" required></div>
         <div class="form-group"><label>Phòng thi *</label><input type="text" name="PhongThi" class="form-control" value="<?= e($editRow['PhongThi']) ?>" required></div>
@@ -212,10 +226,39 @@ include __DIR__ . '/../includes/header.php';
   </div>
 </section>
 <script>
-document.getElementById('selectEditMaLHP')?.addEventListener('change', function () {
-  const target = document.getElementById('editMaLHP');
-  if (target) target.textContent = this.value;
-});
+(function () {
+  var sel = document.getElementById('selectEditMaLHP');
+  var form = document.getElementById('formEditLichThi');
+  var note = document.getElementById('editLhpNote');
+  if (!sel || !form) return;
+
+  var mapData = <?= json_encode($lichThiTheoLHP, JSON_UNESCAPED_UNICODE) ?>;
+
+  function applyLhpData(maLhp) {
+    var titleSpan = document.getElementById('editMaLHP');
+    if (titleSpan) titleSpan.textContent = maLhp;
+
+    var info = mapData[maLhp];
+    if (info) {
+      if (form.elements['NgayThi']) form.elements['NgayThi'].value = info.NgayThi || '';
+      if (form.elements['GioBatDau']) form.elements['GioBatDau'].value = info.GioBatDau || '07:30';
+      if (form.elements['GioKetThuc']) form.elements['GioKetThuc'].value = info.GioKetThuc || '09:00';
+      if (form.elements['PhongThi']) form.elements['PhongThi'].value = info.PhongThi || '';
+      if (form.elements['HinhThucThi']) form.elements['HinhThucThi'].value = info.HinhThucThi || 'Tự luận';
+      if (note) {
+        note.style.display = 'none';
+        note.textContent = '';
+      }
+    } else if (note) {
+      note.style.display = 'block';
+      note.textContent = 'Lớp học phần này chưa có lịch thi trong danh sách, bạn hãy nhập lịch thi mới rồi bấm. Cập nhật.';
+    }
+  }
+
+  sel.addEventListener('change', function () {
+    applyLhpData(this.value);
+  });
+})();
 </script>
 <?php endif; ?>
 
@@ -242,7 +285,9 @@ document.getElementById('selectEditMaLHP')?.addEventListener('change', function 
           </tr>
         </thead>
         <tbody>
-          <?php foreach ($rows as $row): ?>
+          <?php foreach ($rows as $row):
+            $confirmMsg = 'Bạn có muốn xóa lịch thi của lớp học phần "' . $row['MaLHP'] . '" này không?';
+          ?>
           <tr>
             <td><span class="badge badge-gv"><?= e($row['MaLHP']) ?></span></td>
             <td><strong><?= e($row['MaHP']) ?></strong> — <?= e($row['TenHP']) ?></td>
@@ -255,7 +300,7 @@ document.getElementById('selectEditMaLHP')?.addEventListener('change', function 
                 <?php if ($action !== 'delete'): ?>
                   <a href="<?= e($selfFile) ?>?action=edit&id=<?= (int)$row['MaLichThi'] ?>" class="btn btn-warning btn-sm">Sửa</a>
                 <?php endif; ?>
-                <form method="post" onsubmit="return confirm('Xác nhận xóa lịch thi này?');">
+                <form method="post" class="js-delete-form" data-msg="<?= e($confirmMsg) ?>">
                   <input type="hidden" name="post_action" value="delete">
                   <input type="hidden" name="MaLichThi" value="<?= (int)$row['MaLichThi'] ?>">
                   <button type="submit" class="btn <?= $action === 'delete' ? 'btn-danger' : 'btn-danger-soft' ?> btn-sm">Xóa</button>
@@ -270,4 +315,47 @@ document.getElementById('selectEditMaLHP')?.addEventListener('change', function 
   </div>
 </section>
 <?php endif; ?>
+
+<div id="delModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.55);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#fff;color:#0f172a;width:100%;max-width:420px;border-radius:12px;padding:24px;box-shadow:0 20px 40px rgba(0,0,0,0.25);text-align:center;">
+    <h3 style="margin:0 0 10px;font-size:18px;font-weight:700;">Xác nhận xóa</h3>
+    <p id="delModalText" style="margin:0 0 22px;font-size:14px;color:#475569;"></p>
+    <div style="display:flex;gap:10px;">
+      <button type="button" id="btnDelOk" style="flex:1;padding:10px 14px;border:none;border-radius:8px;background:#dc2626;color:#fff;font-size:14px;font-weight:600;cursor:pointer;">Đồng ý</button>
+      <button type="button" id="btnDelCancel" style="flex:1;padding:10px 14px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;color:#334155;font-size:14px;font-weight:600;cursor:pointer;">Hủy</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var modal = document.getElementById('delModal');
+  var text = document.getElementById('delModalText');
+  var btnOk = document.getElementById('btnDelOk');
+  var btnCancel = document.getElementById('btnDelCancel');
+  var currentForm = null;
+
+  document.querySelectorAll('.js-delete-form').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      currentForm = f;
+      text.textContent = f.getAttribute('data-msg');
+      modal.style.display = 'flex';
+    });
+  });
+
+  function hideModal() {
+    modal.style.display = 'none';
+    currentForm = null;
+  }
+
+  btnOk.addEventListener('click', function () {
+    if (currentForm) currentForm.submit();
+  });
+  btnCancel.addEventListener('click', hideModal);
+  modal.addEventListener('click', function (e) {
+    if (e.target === modal) hideModal();
+  });
+})();
+</script>
 <?php include __DIR__ . '/../includes/footer.php'; ?>

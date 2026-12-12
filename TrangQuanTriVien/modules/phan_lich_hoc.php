@@ -116,7 +116,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ]);
 
                 $pdo->commit();
-                $msg = "Thêm thành công lịch học mới).";
+                $msg = "Thêm thành công lịch học mới.";
                 $action = 'list';
             } catch (PDOException $ex) {
                 if ($pdo->inTransaction()) $pdo->rollBack();
@@ -184,6 +184,20 @@ $rows = $pdo->query(
      ORDER BY tkb.MaLichHoc DESC"
 )->fetchAll();
 
+$lichTheoLHP = [];
+foreach ($rows as $r) {
+    if (!isset($lichTheoLHP[$r['MaLHP']])) {
+        $lichTheoLHP[$r['MaLHP']] = [
+            'Thu'        => $r['Thu'],
+            'TietBatDau' => (int)$r['TietBatDau'],
+            'SoTiet'     => (int)$r['SoTiet'],
+            'GioBatDau'  => substr($r['GioBatDau'], 0, 5),
+            'GioKetThuc' => substr($r['GioKetThuc'], 0, 5),
+            'PhongHoc'   => $r['PhongHoc'],
+        ];
+    }
+}
+
 $editRow = null;
 if ($action === 'edit' && count($rows) > 0) {
     foreach ($rows as $r) {
@@ -218,7 +232,7 @@ include __DIR__ . '/../includes/header.php';
   <div class="card-header">
     <div>
       <div class="card-title">Thêm lịch học mới</div>
-      <div class="card-desc">Nhập mã lớp học phần, mã học phần và thông tin lịch học</div>
+      <div class="card-desc">Nhập thông tin cho lịch học mới</div>
     </div>
     <a href="<?= e($selfFile) ?>?action=list" class="btn btn-outline btn-sm">← Về danh sách</a>
   </div>
@@ -267,7 +281,7 @@ include __DIR__ . '/../includes/header.php';
           </select>
         </div>
         <div class="form-group"><label>Tiết bắt đầu *</label><input type="number" min="1" max="12" name="TietBatDau" class="form-control" value="1" required></div>
-        <div class="form-group"><label>Số tiết *</label><input type="number" min="1" max="10" name="SoTiet" class="form-control" value="3" required></div>
+        <div class="form-group"><label>Số tiết học *</label><input type="number" min="1" max="10" name="SoTiet" class="form-control" value="3" required></div>
         <div class="form-group"><label>Giờ bắt đầu *</label><input type="time" name="GioBatDau" class="form-control" value="07:00" required></div>
         <div class="form-group"><label>Giờ kết thúc *</label><input type="time" name="GioKetThuc" class="form-control" value="09:30" required></div>
         <div class="form-group full"><label>Phòng học *</label><input type="text" name="PhongHoc" class="form-control" placeholder="VD: A3-202" required></div>
@@ -290,7 +304,7 @@ include __DIR__ . '/../includes/header.php';
       <div class="form-grid">
         <div class="form-group">
           <label>Lớp học phần *</label>
-          <select name="MaLHP" class="form-control" required>
+          <select name="MaLHP" id="editMaLHPSelect" class="form-control" required>
             <?php foreach ($lopHocPhans as $lhp): ?>
               <option value="<?= e($lhp['MaLHP']) ?>" <?= $editRow['MaLHP'] === $lhp['MaLHP'] ? 'selected' : '' ?>>
                 <?= e($lhp['MaLHP'] . ' - ' . $lhp['TenHP'] . ' (' . $lhp['HocKy'] . ')') ?>
@@ -319,7 +333,27 @@ include __DIR__ . '/../includes/header.php';
     </form>
   </div>
 </section>
+<script>
+(function () {
+  var sel = document.getElementById('editMaLHPSelect');
+  if (!sel || !sel.form) return;
+  var mapData = <?= json_encode($lichTheoLHP, JSON_UNESCAPED_UNICODE) ?>;
+  var form = sel.form;
+
+  sel.addEventListener('change', function () {
+    var info = mapData[this.value];
+    if (!info) return;
+    if (form.elements['Thu']) form.elements['Thu'].value = info.Thu;
+    if (form.elements['TietBatDau']) form.elements['TietBatDau'].value = info.TietBatDau;
+    if (form.elements['SoTiet']) form.elements['SoTiet'].value = info.SoTiet;
+    if (form.elements['GioBatDau']) form.elements['GioBatDau'].value = info.GioBatDau;
+    if (form.elements['GioKetThuc']) form.elements['GioKetThuc'].value = info.GioKetThuc;
+    if (form.elements['PhongHoc']) form.elements['PhongHoc'].value = info.PhongHoc;
+  });
+})();
+</script>
 <?php endif; ?>
+
 <section class="card">
   <div class="card-header">
     <div>
@@ -343,7 +377,9 @@ include __DIR__ . '/../includes/header.php';
           </tr>
         </thead>
         <tbody>
-          <?php foreach ($rows as $row): ?>
+          <?php foreach ($rows as $row):
+            $confirmMsg = 'Bạn có chắc chắn xóa lịch học có mã học phần "' . $row['MaLHP'] . '" này không?';
+          ?>
           <tr>
             <td><span class="badge badge-gv"><?= e($row['MaLHP']) ?></span></td>
             <td><strong><?= e($row['MaHP']) ?></strong> — <?= e($row['TenHP']) ?></td>
@@ -356,7 +392,7 @@ include __DIR__ . '/../includes/header.php';
                 <?php if ($action !== 'delete'): ?>
                   <a href="<?= e($selfFile) ?>?action=edit&id=<?= (int)$row['MaLichHoc'] ?>" class="btn btn-warning btn-sm">Sửa</a>
                 <?php endif; ?>
-                <form method="post" onsubmit="return confirm('Xác nhận xóa lịch học này?');">
+                <form method="post" class="js-delete-form" data-msg="<?= e($confirmMsg) ?>">
                   <input type="hidden" name="post_action" value="delete">
                   <input type="hidden" name="MaLichHoc" value="<?= (int)$row['MaLichHoc'] ?>">
                   <button type="submit" class="btn <?= $action === 'delete' ? 'btn-danger' : 'btn-danger-soft' ?> btn-sm">Xóa</button>
@@ -371,4 +407,47 @@ include __DIR__ . '/../includes/header.php';
   </div>
 </section>
 <?php endif; ?>
+
+<div id="delModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.55);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#fff;color:#0f172a;width:100%;max-width:420px;border-radius:12px;padding:24px;box-shadow:0 20px 40px rgba(0,0,0,0.25);text-align:center;">
+    <h3 style="margin:0 0 10px;font-size:18px;font-weight:700;">Xác nhận xóa</h3>
+    <p id="delModalText" style="margin:0 0 22px;font-size:14px;color:#475569;"></p>
+    <div style="display:flex;gap:10px;">
+      <button type="button" id="btnDelOk" style="flex:1;padding:10px 14px;border:none;border-radius:8px;background:#dc2626;color:#fff;font-size:14px;font-weight:600;cursor:pointer;">Đồng ý</button>
+      <button type="button" id="btnDelCancel" style="flex:1;padding:10px 14px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;color:#334155;font-size:14px;font-weight:600;cursor:pointer;">Hủy</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var modal = document.getElementById('delModal');
+  var text = document.getElementById('delModalText');
+  var btnOk = document.getElementById('btnDelOk');
+  var btnCancel = document.getElementById('btnDelCancel');
+  var currentForm = null;
+
+  document.querySelectorAll('.js-delete-form').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      currentForm = f;
+      text.textContent = f.getAttribute('data-msg');
+      modal.style.display = 'flex';
+    });
+  });
+
+  function hideModal() {
+    modal.style.display = 'none';
+    currentForm = null;
+  }
+
+  btnOk.addEventListener('click', function () {
+    if (currentForm) currentForm.submit();
+  });
+  btnCancel.addEventListener('click', hideModal);
+  modal.addEventListener('click', function (e) {
+    if (e.target === modal) hideModal();
+  });
+})();
+</script>
 <?php include __DIR__ . '/../includes/footer.php'; ?>
