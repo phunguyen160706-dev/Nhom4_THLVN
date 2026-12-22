@@ -189,24 +189,24 @@ INSERT INTO TaiKhoan (TenDangNhap, MatKhauTK, VaiTro, TrangThai) VALUES
 ('4551050009', '$2y$10$7Oc.fTcf/1aUOUQaBSOwm.CRA3zzcO8j3Wdzdpr2Xsk8fzuH1vrUe', 'SinhVien', 'HoatDong'),
 ('4551050010', '$2y$10$sH9YBqzEY9UVw7PbDdJdzeobIryGrkMjxCsvYcp.U3OtVCgZJSc4a', 'SinhVien', 'HoatDong'),
 ('sv_4551050011', '$2y$10$eN/Kq7BfO72yEEnvEV/KDu17Wa8wtCtIZzD7UQhhiJ3t0cM5ipyaO', 'SinhVien', 'HoatDong'),
-('sv_4551050012', '$2y$10$Vy1Bvm9suBjrqPUei4VV..U/ufikPvzuhFL3C3f1ZnWzM4OypKBei', 'SinhVien', 'HoatDong'),
-('sv_4551050013', '$2y$10$b/vLyZ4H3iAktvjfjIbWZe/L0WoOTNVy0BCkX1g/.DFPWs8G9RQQW', 'SinhVien', 'BiKhoa');
+('4551050012', '$2y$10$Vy1Bvm9suBjrqPUei4VV..U/ufikPvzuhFL3C3f1ZnWzM4OypKBei', 'SinhVien', 'HoatDong'),
+('4551050013', '$2y$10$b/vLyZ4H3iAktvjfjIbWZe/L0WoOTNVy0BCkX1g/.DFPWs8G9RQQW', 'SinhVien', 'BiKhoa');
 
 -- 5. SinhVien 
 INSERT INTO SinhVien (MaSV, HoTen, NgaySinh, GioiTinh, MaNganh, MaLop, MaTK, Email, SoDienThoai, DiaChi) VALUES
-('4551050001', 'Nguyễn Văn An', '2007-02-15', 1, 'CNTT', 'CNTTA', 3, '4551050001@st.qnu.edu.vn', '0905000001', 'Quy Nhơn'),
-('4551050002', 'Trần Thị Bình', '2007-03-22', 0, 'KTPM', 'KTPMA', 4, '4551050002@st.qnu.edu.vn', '0905000002', 'Tuy Phước'),
+('4551050001', 'Nguyễn Văn An', '2007-02-15', 1, 'CNTT', 'CNTTA', 3, '4551050001@st.qnu.edu.vn', '0905000001', 'Bình Định'),
+('4551050002', 'Trần Thị Bình', '2007-03-22', 0, 'KTPM', 'KTPMA', 4, '4551050002@st.qnu.edu.vn', '0905000002', 'Đồng Nai'),
 ('4551050003', 'Lê Hoàng Cường', '2007-07-09', 1, 'HTTT', 'HTTTA', 5, '4551050003@st.qnu.edu.vn', '0905000003', 'An Nhơn'),
-('4551050004', 'Phạm Thu Dung', '2007-11-30', 0, 'KHMT', 'KHMTA', 6, '4551050004@st.qnu.edu.vn', '0905000004', 'Phù Cát'),
-('4551050005', 'Hoàng Minh Đức', '2007-01-18', 1, 'ATTT', 'ATTTA', 7, '4551050005@st.qnu.edu.vn', '0905000005', 'Quy Nhơn'),
+('4551050004', 'Phạm Thu Dung', '2007-11-30', 0, 'KHMT', 'KHMTA', 6, '4551050004@st.qnu.edu.vn', '0905000004', 'Phú Thọ'),
+('4551050005', 'Hoàng Minh Đức', '2007-01-18', 1, 'ATTT', 'ATTTA', 7, '4551050005@st.qnu.edu.vn', '0905000005', 'Gia Lai'),
 ('4551050006', 'Võ Thị Ngọc Mai', '2007-05-04', 0, 'CNTT', 'CNTTA', 8, '4551050006@st.qnu.edu.vn', '0905000006', 'Hoài Nhơn'),
-('4551050007', 'Đặng Quốc Bảo', '2007-09-12', 1, 'KTPM', 'KTPMA', 9, '4551050007@st.qnu.edu.vn', '0905000007', 'Phù Mỹ'),
-('4551050008', 'Bùi Khánh Linh', '2007-04-27', 0, 'HTTT', 'HTTTA', 10, '4551050008@st.qnu.edu.vn', '0905000008', 'Quy Nhơn'),
-('4551050009', 'Đỗ Tuấn Kiệt', '2007-12-03', 1, 'KHMT', 'KHMTA', 11, '4551050009@st.qnu.edu.vn', '0905000009', 'Tây Sơn'),
-('4551050010', 'Ngô Phương Thảo', '2007-08-19', 0, 'ATTT', 'ATTTA', 12, '4551050010@st.qnu.edu.vn', '0905000010', 'An Nhơn'),
-('4551050011', 'Lý Thanh Tùng', '2007-06-25', 1, 'MMT', 'MMTA', 13, '4551050011@st.qnu.edu.vn', '0905000011', 'Quy Nhơn'),
-('4551050012', 'Mai Thị Hồng Nhung', '2007-10-08', 0, 'SPTH', 'SPTHA', 14, '4551050012@st.qnu.edu.vn', '0905000012', 'Tuy Phước'),
-('4551050013', 'Trương Gia Huy', '2007-03-01', 1, 'CNTT', 'CNTTA', 15, '4551050013@st.qnu.edu.vn', '0905000013', 'Phù Cát');
+('4551050007', 'Đặng Quốc Bảo', '2007-09-12', 1, 'KTPM', 'KTPMA', 9, '4551050007@st.qnu.edu.vn', '0905000007', 'Hà Nội'),
+('4551050008', 'Bùi Khánh Linh', '2007-04-27', 0, 'HTTT', 'HTTTA', 10, '4551050008@st.qnu.edu.vn', '0905000008', 'Lạng Sơn'),
+('4551050009', 'Đỗ Tuấn Kiệt', '2007-12-03', 1, 'KHMT', 'KHMTA', 11, '4551050009@st.qnu.edu.vn', '0905000009', 'Gia Lai'),
+('4551050010', 'Ngô Phương Thảo', '2007-08-19', 0, 'ATTT', 'ATTTA', 12, '4551050010@st.qnu.edu.vn', '0905000010', 'Cần Thơ'),
+('4551050011', 'Lý Thanh Tùng', '2007-06-25', 1, 'MMT', 'MMTA', 13, '4551050011@st.qnu.edu.vn', '0905000011', 'Bình Định'),
+('4551050012', 'Mai Thị Hồng Nhung', '2007-10-08', 0, 'SPTH', 'SPTHA', 14, '4551050012@st.qnu.edu.vn', '0905000012', 'Đà Lạt'),
+('4551050013', 'Trương Gia Huy', '2007-03-01', 1, 'CNTT', 'CNTTA', 15, '4551050013@st.qnu.edu.vn', '0905000013', 'Phú Yên');
 
 -- 6. GiangVien 
 INSERT INTO GiangVien (MaGV, HoTen, MaKhoa, Email) VALUES
