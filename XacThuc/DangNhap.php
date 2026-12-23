@@ -24,7 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!hash_equals($_SESSION['csrf'], $_POST['csrf'] ?? '')) {
         $loi = 'Phiên làm việc đã hết hạn. Hãy tải lại trang và thử lại.';
     } elseif ($tenDangNhap === '' || $matKhau === '') {
-        $loi = 'Vui lòng nhập tên đăng nhập / mã sinh viên và mật khẩu.';
+        $loi = 'Vui lòng nhập tên đăng nhập và mật khẩu.';
     } else {
         $tk = $ctrl->xacThuc($tenDangNhap, $matKhau);
         if ($tk) {
@@ -56,7 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
       <div class="giua">
         <h1>ĐĂNG NHẬP</h1>
-        <p class="phu">Cổng thông tin đào tạo (Sinh viên &amp; Quản trị viên)</p>
+        <p class="phu">Cổng thông tin đào tạo</p>
 
         <form method="post" action="DangNhap.php" id="formDangNhap" novalidate>
           <?php if ($loi): ?>
@@ -65,7 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
           <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf']) ?>">
 
-          <label for="ten_dang_nhap">Tên đăng nhập / Mã sinh viên</label>
+          <label for="ten_dang_nhap">Tên đăng nhập</label>
           <input type="text" id="ten_dang_nhap" name="ten_dang_nhap" value="<?= htmlspecialchars($tenDangNhap) ?>"
             autocomplete="username" autofocus required>
 
