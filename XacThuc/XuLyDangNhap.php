@@ -55,6 +55,6 @@ class DangNhapController {
         if ($vaiTro === 'Admin') {
             return '../TrangQuanTriVien/index.php';
         }
-        return '../TrangSinhVien/SinhVien/TrangSinhVien.php';
+        return '../SinhVien/SinhVien/TrangSinhVien.php';
     }
 }
