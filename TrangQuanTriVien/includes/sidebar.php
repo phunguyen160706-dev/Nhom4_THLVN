@@ -2,6 +2,7 @@
 $bp = $basePath ?? '';
 $activeModule = $activeModule ?? 'dashboard';
 $activeAction = $activeAction ?? 'list';
+$logoutUrl = ($bp === '../') ? '../../XacThuc/DangXuat.php' : '../XacThuc/DangXuat.php';
 ?>
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-brand">
@@ -89,7 +90,7 @@ $activeAction = $activeAction ?? 'list';
     <h3 style="margin:0 0 10px;font-size:18px;font-weight:700;">Xác nhận đăng xuất</h3>
     <p style="margin:0 0 20px;font-size:14px;color:#475569;">Bạn có chắc chắn muốn đăng xuất không?</p>
     <div style="display:flex;gap:10px;">
-      <a href="<?= e($bp) ?>logout.php" style="flex:1;padding:10px 14px;border-radius:8px;background:#dc2626;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;">Đồng ý</a>
+      <a href="<?= e($logoutUrl) ?>" style="flex:1;padding:10px 14px;border-radius:8px;background:#dc2626;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;">Đồng ý</a>
       <button type="button" id="btnCancelExit" style="flex:1;padding:10px 14px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-size:14px;font-weight:600;cursor:pointer;">Không</button>
     </div>
   </div>

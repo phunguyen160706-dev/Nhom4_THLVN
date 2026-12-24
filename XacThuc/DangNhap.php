@@ -94,7 +94,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </section>
 
     <figure class="anh">
-      <img src="../SinhVien/HinhAnh/DangNhap.png" alt="Lễ tốt nghiệp">
+    <img src="../TrangSinhVien/HinhAnh/DangNhap.png" alt="Lễ tốt nghiệp">
     </figure>
   </main>
 

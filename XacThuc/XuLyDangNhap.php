@@ -1,7 +1,6 @@
 <?php
 // DangNhapController: xử lý nghiệp vụ đăng nhập chung cho Admin và SinhVien
-require_once __DIR__ . '/../SinhVien/CauHinh/KetNoiCSDL.php';
-
+require_once __DIR__ . '/CauHinhDB.php';
 class DangNhapController {
     // Trả về mảng thông tin tài khoản nếu đúng, null nếu sai hoặc bị khóa.
     // Đăng nhập bằng TenDangNhap (Admin/SinhVien) hoặc MaSV (SinhVien).
@@ -56,6 +55,6 @@ class DangNhapController {
         if ($vaiTro === 'Admin') {
             return '../TrangQuanTriVien/index.php';
         }
-        return '../SinhVien/SinhVien/TrangSinhVien.php';
+        return '../TrangSinhVien/SinhVien/TrangSinhVien.php';
     }
 }

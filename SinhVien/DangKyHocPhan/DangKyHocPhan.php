@@ -1,12 +1,16 @@
 <?php
 require_once __DIR__ . '/QuyDinhDangKy.php';
 /** @var mysqli $KetNoi */
-if (($_SESSION['users']['VaiTro'] ?? '') !== 'SinhVien'
-    || !taiKhoanHoatDong($KetNoi, $_SESSION['users']['MaSV'])) {
+$svSession = $_SESSION['users'] ?? null;
+if (!is_array($svSession)
+    || ($svSession['VaiTro'] ?? '') !== 'SinhVien'
+    || empty($svSession['MaSV'])
+    || !taiKhoanHoatDong($KetNoi, $svSession['MaSV'])) {
     unset($_SESSION['users']);
     header('Location: ../../XacThuc/DangNhap.php');
     exit();
 }
+
 
 $masv  = $_SESSION['users']['MaSV'];
 $hoten = $_SESSION['users']['HoTen'];

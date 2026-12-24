@@ -1,26 +1,6 @@
 <?php
-// === QUY CHE DIEM (SE SUA O DAY NEU NHA TRUONG THAY DOI) ===
-define('DIEM_DAT', 4.0);                           // DIEM TONG KET TOI THIEU (HE 10)
-define('MON_KHONG_TINH_GPA', ['DC101', 'DC107']);  // GIAO DUC THE CHAT KHONG TINH VAOF DIEM TB
-
-define('TOI_DA_TIN_CHI', 15);                      // TIN CHI TOI DA MOI HOC KY
-
-mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-
-try {
-    $KetNoi = mysqli_connect("localhost", "root", "", "database");
-    mysqli_set_charset($KetNoi, "utf8mb4");
-} catch (mysqli_sql_exception $e) {
-    error_log("Kết nối CSDL thất bại: " . $e->getMessage());
-    die("Không kết nối được cơ sở dữ liệu.");
-}
-
-function truyVan($KetNoi, $sql, $thamSo = []) {
-    $st = mysqli_prepare($KetNoi, $sql);
-    if ($thamSo) mysqli_stmt_bind_param($st, str_repeat('s', count($thamSo)), ...$thamSo);
-    mysqli_stmt_execute($st);
-    return mysqli_fetch_all(mysqli_stmt_get_result($st), MYSQLI_ASSOC);
-}
+// Cấu hình kết nối CSDL dùng chung qua XacThuc/CauHinhDB.php
+require_once __DIR__ . '/../../XacThuc/CauHinhDB.php';
 
 // DANG NHAP BANG TAI KHOAN MAT KHAU
 function xacThucSinhVien($KetNoi, $dinhDanh, $matKhau) {
@@ -39,20 +19,12 @@ function xacThucSinhVien($KetNoi, $dinhDanh, $matKhau) {
     return $ds[0];
 }
 
-// KTR TAI KHOAN SINH VIEN CON HOAT DONG KHONG
-function taiKhoanHoatDong($KetNoi, $masv) {
-    $ds = truyVan($KetNoi,
-        "SELECT 1 FROM SinhVien sv JOIN TaiKhoan tk ON tk.MaTK = sv.MaTK
-         WHERE sv.MaSV = ? AND tk.VaiTro = 'SinhVien' AND tk.TrangThai = 'HoatDong'", [$masv]);
-    return !empty($ds);
-}
-
 //=== TONG HOP DIEM TRUNG BINH ===
 function tongHopDiem($rows, $chi_dat) {
     $moi = [];
     foreach ($rows as $d) {
-        if ($d['diem_tb'] === null) continue;   // điểm chưa công bố
-        $moi[$d['ma_hp']] = $d;                 // lần sau ghi đè lần trước
+        if ($d['diem_tb'] === null) continue;
+        $moi[$d['ma_hp']] = $d;
     }
     $tong = 0.0; $tc = 0; $tc_dat = 0;
     foreach ($moi as $ma => $d) {

@@ -1,6 +1,6 @@
 <?php
+require_once __DIR__ . '/../includes/auth_guard.php';
 require_once __DIR__ . '/../config/db.php';
-
 $selfFile = basename(__FILE__);
 $action   = $_GET['action'] ?? 'list';
 $editId   = isset($_GET['id']) ? (int)$_GET['id'] : 0;

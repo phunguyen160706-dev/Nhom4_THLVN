@@ -2,10 +2,8 @@
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-
-$currentUser = $_SESSION['users'] ?? null;
-if (!$currentUser || ($currentUser['VaiTro'] ?? '') !== 'Admin') {
-    header('Location: ../XacThuc/DangNhap.php');
+if (!isset($_SESSION['users']) || ($_SESSION['users']['VaiTro'] ?? '') !== 'Admin') {
+    header('Location: ../../XacThuc/DangNhap.php');
     exit;
 }
 
